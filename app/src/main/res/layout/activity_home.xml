@@ -69,7 +69,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
             android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/switch_launcher"
+            style="@style/Widget.EasyHome.Button.Outline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:text="@string/switch_launcher"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

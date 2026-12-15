@@ -41,4 +41,31 @@ class HomePinsTest {
     fun unpinDropsThatIconOnly() {
         assertEquals(listOf("phone", "gallery"), HomePins.unpin(listOf("phone", "camera", "gallery"), "camera"))
     }
+
+    @Test
+    fun savedLayoutFromBeforeChatGainsChatAfterWhatsApp() {
+        val saved = listOf("phone", "contacts", "whatsapp", "camera", "gallery", "messages")
+        assertEquals(
+            listOf("phone", "contacts", "whatsapp", "whatsapp_chat", "camera", "gallery", "messages"),
+            HomePins.insertWhatsAppChat(saved, whatsAppInstalled = true),
+        )
+    }
+
+    @Test
+    fun chatIsNotInsertedWhenWhatsAppIsMissingOrAlreadyPinned() {
+        val saved = listOf("phone", "contacts", "camera")
+        assertEquals(saved, HomePins.insertWhatsAppChat(saved, whatsAppInstalled = false))
+        val withChat = listOf("phone", "whatsapp", "whatsapp_chat", "camera")
+        assertEquals(withChat, HomePins.insertWhatsAppChat(withChat, whatsAppInstalled = true))
+    }
+
+    @Test
+    fun chatTakesASlotWhenTheSavedPageIsFull() {
+        val full = listOf("phone", "contacts", "whatsapp") + (1..9).map { "pkg:app$it" }
+        assertEquals(12, full.size)
+        val merged = HomePins.insertWhatsAppChat(full, whatsAppInstalled = true)
+        assertEquals(12, merged.size)
+        assertEquals(3, merged.indexOf("whatsapp_chat"))
+        assertFalse(merged.contains("pkg:app9"))
+    }
 }

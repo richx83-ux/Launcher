@@ -19,6 +19,8 @@ import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
 import com.easyhome.launcher.apps.HomeIcon
+import com.easyhome.launcher.apps.LauncherOptionsStore
+import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
@@ -56,6 +58,9 @@ class HomeActivity : AppCompatActivity() {
         binding.clock.setOnTouchListener(hold)
         binding.day.setOnTouchListener(hold)
         binding.date.setOnTouchListener(hold)
+        binding.switchLauncher.setOnClickListener {
+            launchExternal(PackageActions.homeSettings())
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -69,6 +74,7 @@ class HomeActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         scheduleTick()
         bindIcons()
+        binding.switchLauncher.isVisible = LauncherOptionsStore(this).showSwitchLauncher()
     }
 
     override fun onPause() {
@@ -94,7 +100,7 @@ class HomeActivity : AppCompatActivity() {
         val hidden = HiddenAppsStore(this).hidden()
         val catalog = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
-        val keys = pins.displayKeys(catalog.defaultKeys(hidden))
+        val keys = pins.displayKeys(catalog.defaultKeys(hidden), catalog.showWhatsAppChat(hidden))
         binding.homeIcons.removeAllViews()
         val icons = keys.mapNotNull { key ->
             catalog.resolve(key, hidden) { getString(it) }

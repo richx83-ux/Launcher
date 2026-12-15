@@ -52,7 +52,18 @@ class HomeCatalog(private val pm: PackageManager) {
         return keys.distinct().take(HomePins.MAX_HOME_ICONS)
     }
 
+    /** True when a chat icon belongs on the home screen for this phone. */
+    fun showWhatsAppChat(hidden: Set<String>): Boolean {
+        val pkg = whatsAppPackage() ?: return false
+        return LauncherPolicy.isListed(pkg, hidden)
+    }
+
     fun resolve(key: String, hidden: Set<String>, labelOf: (Int) -> String): HomeIcon? {
+        if (key == LauncherPolicy.SHORTCUT_CHAT) {
+            val pkg = whatsAppPackage() ?: return null
+            if (!LauncherPolicy.isListed(pkg, hidden)) return null
+            return HomeIcon(key, labelOf(R.string.shortcut_whatsapp_chat), chatLaunch(pkg), pkg)
+        }
         if (key.startsWith(PKG_PREFIX)) {
             val pkg = key.removePrefix(PKG_PREFIX)
             if (!LauncherPolicy.isListed(pkg, hidden)) return null

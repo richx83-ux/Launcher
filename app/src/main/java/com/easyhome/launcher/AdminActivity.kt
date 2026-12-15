@@ -9,9 +9,11 @@ import androidx.core.view.isVisible
 import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
+import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.databinding.ActivityAdminBinding
+import com.easyhome.launcher.policy.LauncherPolicy
 import com.easyhome.launcher.databinding.ItemAppCardBinding
 import com.easyhome.launcher.ui.CardBinder
 import com.easyhome.launcher.ui.launchExternal
@@ -52,6 +54,11 @@ class AdminActivity : AppCompatActivity() {
             AdminSession.leave()
             finish()
         }
+        val options = LauncherOptionsStore(this)
+        binding.showSwitchLauncher.isChecked = options.showSwitchLauncher()
+        binding.showSwitchLauncher.setOnCheckedChangeListener { _, checked ->
+            options.setShowSwitchLauncher(checked)
+        }
     }
 
     override fun onResume() {
@@ -81,23 +88,33 @@ class AdminActivity : AppCompatActivity() {
         val catalog = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
         val defaults = catalog.defaultKeys(hidden)
+        val includeChat = catalog.showWhatsAppChat(hidden)
         binding.pinList.removeAllViews()
-        for (key in pins.displayKeys(defaults)) {
+        for (key in pins.displayKeys(defaults, includeChat)) {
             val icon = catalog.resolve(key, hidden) { getString(it) }
             val card = ItemAppCardBinding.inflate(layoutInflater, binding.pinList, true)
             val label = icon?.label ?: key
+            val chatStays = key == LauncherPolicy.SHORTCUT_CHAT
             CardBinder.bind(
                 card = card,
                 label = label,
-                subtitle = if (icon == null) getString(R.string.not_on_phone) else null,
+                subtitle = when {
+                    icon == null -> getString(R.string.not_on_phone)
+                    chatStays -> getString(R.string.chat_stays)
+                    else -> null
+                },
                 icon = icon?.packageName?.let { packageIcon(it) },
                 openDescription = icon?.let { getString(R.string.open_app_cd, it.label) },
-                actionLabel = getString(R.string.remove_from_home),
-                actionDescription = getString(R.string.remove_from_home),
+                actionLabel = if (chatStays) null else getString(R.string.remove_from_home),
+                actionDescription = if (chatStays) null else getString(R.string.remove_from_home),
                 onOpen = icon?.intent?.let { intent -> { launchExternal(intent) } },
-                onAction = {
-                    pins.unpin(key, defaults)
-                    bindPins()
+                onAction = if (chatStays) {
+                    null
+                } else {
+                    {
+                        pins.unpin(key, defaults, includeChat)
+                        bindPins()
+                    }
                 },
             )
         }

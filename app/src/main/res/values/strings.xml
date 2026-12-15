@@ -11,6 +11,7 @@
     <string name="tile_calendar">Calendar</string>
     <string name="tile_clock">Clock</string>
     <string name="shortcut_whatsapp_chat">WhatsApp chat</string>
+    <string name="chat_stays">Stays on the home screen while WhatsApp is installed.</string>
     <string name="shortcut_whatsapp_camera">WhatsApp camera</string>
     <string name="shortcut_whatsapp_status">Status</string>
     <string name="not_on_phone">Not available</string>
@@ -50,6 +51,9 @@
     <string name="remove_from_home">Remove from home</string>
     <string name="home_full">The home screen already has 12 apps. Remove one first.</string>
     <string name="leave_admin">Leave admin</string>
+    <string name="show_switch_launcher">Show switch launcher button</string>
+    <string name="show_switch_launcher_note">Puts a Switch launcher button on the home screen. It opens the phone list of home apps so you can switch back.</string>
+    <string name="switch_launcher">Switch launcher</string>
 
     <string name="back">Back</string>
     <string name="find_app">Find an app</string>
