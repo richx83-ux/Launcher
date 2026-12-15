@@ -32,6 +32,11 @@ object HomePins {
         return key in current || current.size < MAX_HOME_ICONS
     }
 
+    /** Moves [fromKey] to the slot held by [toKey]. Contact shortcuts use the same list. */
+    fun moveKey(keys: List<String>, fromKey: String, toKey: String): List<String> {
+        return reorder(keys, keys.indexOf(fromKey), keys.indexOf(toKey))
+    }
+
     /** Moves the icon at [from] to [to]. Other icons keep their relative order. */
     fun reorder(keys: List<String>, from: Int, to: Int): List<String> {
         if (from !in keys.indices || to !in keys.indices || from == to) return keys

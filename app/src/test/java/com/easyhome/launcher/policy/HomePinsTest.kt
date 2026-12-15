@@ -51,6 +51,10 @@ class HomePinsTest {
         )
         assertEquals(keys, HomePins.reorder(keys, from = 1, to = 1))
         assertEquals(keys, HomePins.reorder(keys, from = -1, to = 0))
+        assertEquals(
+            listOf("sc:com.whatsapp:doreen", "phone", "whatsapp", "camera"),
+            HomePins.moveKey(keys, fromKey = "sc:com.whatsapp:doreen", toKey = "phone"),
+        )
     }
 
     @Test

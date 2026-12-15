@@ -1,5 +1,6 @@
 package com.easyhome.launcher
 
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Outline
@@ -7,20 +8,18 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
+import android.view.DragEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
 import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
@@ -29,19 +28,18 @@ import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
-import com.easyhome.launcher.policy.HomePins
-import com.easyhome.launcher.policy.PinnedShortcutKeys
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.HomeDensity
+import com.easyhome.launcher.policy.HomePins
+import com.easyhome.launcher.policy.PinnedShortcutKeys
 import com.easyhome.launcher.ui.launchExternal
 import java.util.Calendar
 
 class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
-    private val homeAdapter = HomeIconAdapter()
-    private var dragChanged = false
+    private var orderedKeys: List<String> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
     private var holdArmed = false
     private val tick = Runnable {
@@ -69,19 +67,6 @@ class HomeActivity : AppCompatActivity() {
         val hold = View.OnTouchListener { _, event -> onClockTouch(event) }
         binding.clock.setOnTouchListener(hold)
         binding.dayDate.setOnTouchListener(hold)
-        binding.switchLauncher.setOnClickListener {
-            launchExternal(PackageActions.homeSettings())
-        }
-        binding.adminOpen.setOnClickListener { openAdmin() }
-        binding.adminLeave.setOnClickListener {
-            AdminSession.leave()
-            bindAdminBar()
-            bindIcons()
-        }
-        binding.homeIcons.layoutManager = GridLayoutManager(this, HomeDensity.COLUMNS)
-        binding.homeIcons.adapter = homeAdapter
-        binding.homeIcons.isNestedScrollingEnabled = false
-        ItemTouchHelper(iconDrag).attachToRecyclerView(binding.homeIcons)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -95,8 +80,6 @@ class HomeActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         scheduleTick()
         bindIcons()
-        bindAdminBar()
-        binding.switchLauncher.isVisible = LauncherOptionsStore(this).showSwitchLauncher()
     }
 
     override fun onPause() {
@@ -125,11 +108,52 @@ class HomeActivity : AppCompatActivity() {
         val icons = keys.mapNotNull { key ->
             shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
         }
-        homeAdapter.submit(icons)
+        orderedKeys = icons.map { it.key }
+        val cells = ArrayList<HomeCell>(icons.size + 2)
+        icons.forEach { cells += HomeCell.Launch(it) }
+        if (AdminSession.unlocked) {
+            cells += HomeCell.Admin
+            if (LauncherOptionsStore(this).showSwitchLauncher()) cells += HomeCell.Switch
+        }
+        renderCells(cells)
     }
 
-    private fun bindAdminBar() {
-        binding.adminBar.isVisible = AdminSession.unlocked
+    private fun renderCells(cells: List<HomeCell>) {
+        binding.homeIcons.removeAllViews()
+        val margin = (6 * resources.displayMetrics.density).toInt()
+        cells.chunked(HomeDensity.COLUMNS).forEach { rowCells ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+            }
+            rowCells.forEach { cell ->
+                val item = ItemHomeIconBinding.inflate(layoutInflater, row, false)
+                item.root.layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f,
+                ).apply { setMargins(margin, margin, margin, margin) }
+                when (cell) {
+                    is HomeCell.Launch -> bindLaunch(item, cell.icon)
+                    HomeCell.Admin -> bindAction(item, R.string.admin_icon, R.drawable.ic_admin) {
+                        openAdmin()
+                    }
+                    HomeCell.Switch -> bindAction(item, R.string.switch_launcher, R.drawable.ic_switch) {
+                        launchExternal(PackageActions.homeSettings())
+                    }
+                }
+                row.addView(item.root)
+            }
+            if (rowCells.size == 1) {
+                row.addView(android.widget.Space(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+                })
+            }
+            binding.homeIcons.addView(row)
+        }
     }
 
     private val roundIconOutline = object : ViewOutlineProvider() {
@@ -138,9 +162,10 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private fun bindIcon(item: ItemHomeIconBinding, icon: HomeIcon) {
+    private fun bindLaunch(item: ItemHomeIconBinding, icon: HomeIcon) {
         item.label.text = icon.label
         item.root.contentDescription = getString(R.string.open_app_cd, icon.label)
+        item.root.tag = icon.key
         val roundPhoto = PinnedShortcutKeys.isShortcut(icon.key)
         item.icon.scaleType = if (roundPhoto) {
             ImageView.ScaleType.CENTER_CROP
@@ -154,6 +179,100 @@ class HomeActivity : AppCompatActivity() {
         item.root.setOnClickListener {
             val shortcuts = PinnedShortcutStore(this)
             if (!shortcuts.launchShortcut(icon.key)) launchExternal(icon.intent)
+        }
+        if (!AdminSession.unlocked) {
+            item.root.setOnLongClickListener(null)
+            item.root.setOnDragListener(null)
+            return
+        }
+        item.root.setOnLongClickListener { view -> startIconDrag(view, icon.key) }
+        item.root.setOnDragListener { view, event -> onIconDrag(view, event) }
+    }
+
+    private fun bindAction(
+        item: ItemHomeIconBinding,
+        labelRes: Int,
+        iconRes: Int,
+        onClick: () -> Unit,
+    ) {
+        item.label.text = getString(labelRes)
+        item.root.contentDescription = getString(labelRes)
+        item.icon.scaleType = ImageView.ScaleType.FIT_CENTER
+        item.icon.outlineProvider = ViewOutlineProvider.BACKGROUND
+        item.icon.clipToOutline = false
+        item.icon.isVisible = true
+        item.icon.setImageResource(iconRes)
+        item.root.setOnClickListener { onClick() }
+        item.root.setOnLongClickListener(null)
+        item.root.setOnDragListener(null)
+    }
+
+    private fun startIconDrag(view: View, key: String): Boolean {
+        if (!AdminSession.unlocked || key !in orderedKeys) return false
+        view.alpha = 0.92f
+        view.translationZ = 12f
+        val started = view.startDragAndDrop(
+            ClipData.newPlainText("home-icon", key),
+            View.DragShadowBuilder(view),
+            key,
+            0,
+        )
+        if (!started) {
+            view.alpha = 1f
+            view.translationZ = 0f
+        }
+        return true
+    }
+
+    private fun onIconDrag(view: View, event: DragEvent): Boolean {
+        if (!AdminSession.unlocked) return false
+        val dragged = event.localState as? String ?: return false
+        if (dragged !in orderedKeys) return false
+        when (event.action) {
+            DragEvent.ACTION_DRAG_STARTED -> return true
+            DragEvent.ACTION_DRAG_ENTERED -> {
+                if (view.tag != dragged) view.alpha = 0.75f
+                return true
+            }
+            DragEvent.ACTION_DRAG_LOCATION -> {
+                scrollWhileDragging(view, event)
+                return true
+            }
+            DragEvent.ACTION_DRAG_EXITED -> {
+                view.alpha = 1f
+                return true
+            }
+            DragEvent.ACTION_DRAG_ENDED -> {
+                view.alpha = 1f
+                view.translationZ = 0f
+                return true
+            }
+            DragEvent.ACTION_DROP -> {
+                view.alpha = 1f
+                val target = view.tag as? String ?: return true
+                val next = HomePins.moveKey(orderedKeys, dragged, target)
+                if (next != orderedKeys) {
+                    PinnedHomeStore(this).saveOrder(next)
+                    orderedKeys = next
+                    view.post { bindIcons() }
+                }
+                return true
+            }
+            else -> return true
+        }
+    }
+
+    private fun scrollWhileDragging(view: View, event: DragEvent) {
+        val scroll = binding.homeScroll
+        val onScreen = IntArray(2)
+        view.getLocationOnScreen(onScreen)
+        val fingerY = onScreen[1] + event.y
+        scroll.getLocationOnScreen(onScreen)
+        val localY = fingerY - onScreen[1]
+        val edge = scroll.height / 5
+        when {
+            localY < edge -> scroll.scrollBy(0, -36)
+            localY > scroll.height - edge -> scroll.scrollBy(0, 36)
         }
     }
 
@@ -211,7 +330,6 @@ class HomeActivity : AppCompatActivity() {
                 if (AdminSession.check(input.text?.toString().orEmpty())) {
                     AdminSession.unlock()
                     dialog.dismiss()
-                    bindAdminBar()
                     bindIcons()
                 } else {
                     error.isVisible = true
@@ -231,108 +349,10 @@ class HomeActivity : AppCompatActivity() {
     private fun openAdmin() {
         startActivity(Intent(this, AdminActivity::class.java))
     }
+}
 
-    private val iconDrag = object : ItemTouchHelper.SimpleCallback(
-        ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT,
-        0,
-    ) {
-        override fun isLongPressDragEnabled(): Boolean = AdminSession.unlocked
-
-        override fun canDropOver(
-            recyclerView: RecyclerView,
-            current: RecyclerView.ViewHolder,
-            target: RecyclerView.ViewHolder,
-        ): Boolean = AdminSession.unlocked
-
-        override fun getBoundingBoxMargin(): Int {
-            return resources.getDimensionPixelSize(R.dimen.icon_home_small) / 2
-        }
-
-        override fun getMovementFlags(
-            recyclerView: RecyclerView,
-            viewHolder: RecyclerView.ViewHolder,
-        ): Int {
-            if (!AdminSession.unlocked) return 0
-            return makeMovementFlags(
-                ItemTouchHelper.UP or ItemTouchHelper.DOWN or
-                    ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT,
-                0,
-            )
-        }
-
-        override fun onMove(
-            recyclerView: RecyclerView,
-            viewHolder: RecyclerView.ViewHolder,
-            target: RecyclerView.ViewHolder,
-        ): Boolean {
-            val from = viewHolder.bindingAdapterPosition
-            val to = target.bindingAdapterPosition
-            if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
-            val before = homeAdapter.keys()
-            homeAdapter.move(from, to)
-            if (homeAdapter.keys() != before) dragChanged = true
-            return homeAdapter.keys() != before
-        }
-
-        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
-
-        override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
-            super.onSelectedChanged(viewHolder, actionState)
-            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
-                viewHolder.itemView.translationZ = 12f
-                viewHolder.itemView.alpha = 0.92f
-            }
-        }
-
-        override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
-            super.clearView(recyclerView, viewHolder)
-            viewHolder.itemView.translationZ = 0f
-            viewHolder.itemView.alpha = 1f
-            if (!dragChanged) return
-            dragChanged = false
-            PinnedHomeStore(this@HomeActivity).saveOrder(homeAdapter.keys())
-        }
-    }
-
-    private inner class HomeIconAdapter : RecyclerView.Adapter<HomeIconAdapter.Holder>() {
-        private val items = mutableListOf<HomeIcon>()
-
-        init {
-            setHasStableIds(true)
-        }
-
-        fun submit(icons: List<HomeIcon>) {
-            items.clear()
-            items.addAll(icons)
-            notifyDataSetChanged()
-        }
-
-        fun keys(): List<String> = items.map { it.key }
-
-        fun move(from: Int, to: Int) {
-            if (HomePins.reorder(keys(), from, to) == keys()) return
-            items.add(to, items.removeAt(from))
-            notifyItemMoved(from, to)
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val item = ItemHomeIconBinding.inflate(layoutInflater, parent, false)
-            val margin = (6 * resources.displayMetrics.density).toInt()
-            item.root.layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { setMargins(margin, margin, margin, margin) }
-            return Holder(item)
-        }
-
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            bindIcon(holder.item, items[position])
-        }
-
-        override fun getItemCount(): Int = items.size
-
-        override fun getItemId(position: Int): Long = items[position].key.hashCode().toLong()
-
-        inner class Holder(val item: ItemHomeIconBinding) : RecyclerView.ViewHolder(item.root)
-    }
+private sealed interface HomeCell {
+    data class Launch(val icon: HomeIcon) : HomeCell
+    data object Admin : HomeCell
+    data object Switch : HomeCell
 }
