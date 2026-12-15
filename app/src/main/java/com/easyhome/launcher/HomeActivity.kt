@@ -42,6 +42,7 @@ import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
 import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.HomeDateLine
+import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
@@ -104,8 +105,7 @@ class HomeActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         cancelHold()
         if (wifiRestarting) {
-            handler.removeCallbacks(wifiOnAgain)
-            wifiControl.setRadio(true)
+            handler.removeCallbacks(wifiRefresh)
             wifiRestarting = false
         }
         stopWatchingWifi()
@@ -369,13 +369,9 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private val wifiOnAgain = Runnable {
-        val turnedOn = wifiControl.setRadio(true)
+    private val wifiRefresh = Runnable {
         wifiRestarting = false
         bindWifi()
-        if (!turnedOn && !wifiControl.connected()) {
-            launchExternal(wifiControl.settingsPanel())
-        }
     }
 
     private fun watchWifi() {
@@ -453,11 +449,15 @@ class HomeActivity : AppCompatActivity() {
 
     private fun retryWifi() {
         if (wifiRestarting || wifiControl.connected()) return
-        wifiRestarting = true
-        binding.wifiMessage.setText(R.string.wifi_retrying)
-        binding.wifiStatus.isClickable = false
-        wifiControl.setRadio(false)
-        handler.postDelayed(wifiOnAgain, 800)
+        when (wifiControl.enableSilently()) {
+            WifiEnable.Result.ENABLED -> {
+                wifiRestarting = true
+                binding.wifiMessage.setText(R.string.wifi_turning_on)
+                binding.wifiStatus.isClickable = false
+                handler.postDelayed(wifiRefresh, 800)
+            }
+            WifiEnable.Result.PANEL -> launchExternal(wifiControl.settingsPanel())
+        }
     }
 
     private fun promptForAdmin() {

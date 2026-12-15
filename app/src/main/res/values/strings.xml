@@ -39,7 +39,7 @@
     <string name="settings_holding">Keep holding...</string>
     <string name="wifi_connected_cd">Wi-Fi connected</string>
     <string name="wifi_retry">Phone may not work, press here to retry</string>
-    <string name="wifi_retrying">Turning Wi-Fi off, then on...</string>
+    <string name="wifi_turning_on">Turning Wi-Fi on...</string>
     <string name="pin_title">Admin</string>
     <string name="pin_body">Enter the code to change apps.</string>
     <string name="pin_hint">Code</string>
