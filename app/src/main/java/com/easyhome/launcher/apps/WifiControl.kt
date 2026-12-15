@@ -1,71 +1,45 @@
 package com.easyhome.launcher.apps
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
-import android.provider.Settings
+import android.os.SystemClock
 import com.easyhome.launcher.policy.WifiEnable
-import java.util.concurrent.TimeUnit
 
 /**
- * Home Wi-Fi toggle. This never opens a settings screen or Wi-Fi panel.
+ * Home Wi-Fi toggle. This never opens a settings screen or Wi-Fi panel,
+ * and it does not run `cmd wifi` (that call only works as the shell user).
  *
- * When [Manifest.permission.WRITE_SECURE_SETTINGS] is granted, a press writes
- * [Settings.Global.WIFI_ON] and runs `cmd wifi set-wifi-enabled` for the
- * wanted state. [WifiManager.setWifiEnabled] is not called, because on a
- * Pixel that call opens the Wi-Fi panel by itself.
+ * The row follows [WifiManager.isWifiEnabled]. Settings.Global wifi_on is
+ * ignored because it can read 0 while the phone is already connected.
+ *
+ * [WifiManager.setWifiEnabled] is what an app process is allowed to call,
+ * and only while this app targets [WifiEnable.MAX_TARGET_SDK] or lower.
  */
 class WifiControl(context: Context) {
-    private val app = context.applicationContext
-    private val wifi = app.getSystemService(WifiManager::class.java)
+    private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
 
     fun radioOn(): Boolean = wifi?.isWifiEnabled == true
 
-    fun hasSecureGrant(): Boolean = canWriteSecureSettings()
-
     /**
-     * Sets the radio to [on] with no screen. [onFinished] receives the radio
-     * state after [WifiEnable.SETTLE_MS] and runs on the worker thread.
+     * Asks the radio to match [on]. [onFinished] receives [radioOn] after the
+     * radio settles, and runs on the worker thread.
      */
     fun applySilently(on: Boolean, onFinished: (radioNow: Boolean) -> Unit) {
         Thread {
             var radioNow = radioOn()
             try {
-                writeWifi(WifiEnable.setting(on))
-                runWifiCommand(WifiEnable.command(on))
-                Thread.sleep(WifiEnable.SETTLE_MS)
+                @Suppress("DEPRECATION")
+                wifi?.setWifiEnabled(on)
+                val deadline = SystemClock.elapsedRealtime() + WifiEnable.SETTLE_MS
+                while (radioNow != on && SystemClock.elapsedRealtime() < deadline) {
+                    Thread.sleep(WifiEnable.POLL_MS)
+                    radioNow = radioOn()
+                }
+            } catch (e: SecurityException) {
                 radioNow = radioOn()
             } finally {
                 onFinished(radioNow)
             }
         }.start()
-    }
-
-    private fun canWriteSecureSettings(): Boolean {
-        return app.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
-            PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun writeWifi(value: Int): Boolean {
-        return try {
-            Settings.Global.putInt(app.contentResolver, Settings.Global.WIFI_ON, value)
-        } catch (e: SecurityException) {
-            false
-        }
-    }
-
-    /** Shell helper. It does not open a settings panel. */
-    private fun runWifiCommand(state: String): Boolean {
-        return try {
-            val process = Runtime.getRuntime().exec(
-                arrayOf("cmd", "wifi", "set-wifi-enabled", state),
-            )
-            val finished = process.waitFor(2, TimeUnit.SECONDS)
-            if (!finished) process.destroy()
-            finished && process.exitValue() == 0
-        } catch (e: Exception) {
-            false
-        }
     }
 }

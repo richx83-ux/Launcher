@@ -443,10 +443,6 @@ class HomeActivity : AppCompatActivity() {
     private fun toggleWifi() {
         if (wifiRestarting) return
         val wantOn = !wifiControl.radioOn()
-        if (!wifiControl.hasSecureGrant()) {
-            Toast.makeText(this, R.string.wifi_failed, Toast.LENGTH_LONG).show()
-            return
-        }
         wifiRestarting = true
         binding.wifiStatus.isClickable = false
         wifiControl.applySilently(wantOn) { radioNow ->
@@ -454,9 +450,7 @@ class HomeActivity : AppCompatActivity() {
                 wifiRestarting = false
                 if (isDestroyed) return@post
                 bindWifi()
-                val message = when (
-                    WifiEnable.result(secureAllowed = true, wantedOn = wantOn, radioNow = radioNow)
-                ) {
+                val message = when (WifiEnable.result(wantedOn = wantOn, radioNow = radioNow)) {
                     WifiEnable.Result.ON -> R.string.wifi_turned_on
                     WifiEnable.Result.OFF -> R.string.wifi_turned_off
                     WifiEnable.Result.FAILED -> R.string.wifi_failed

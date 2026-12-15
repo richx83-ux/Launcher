@@ -3,24 +3,22 @@ package com.easyhome.launcher.policy
 /**
  * The home Wi-Fi row is a toggle. It never opens a settings screen.
  *
- * With WRITE_SECURE_SETTINGS the press writes WIFI_ON and runs
- * `cmd wifi set-wifi-enabled`. Success is the radio matching the wanted
- * state. Anything else, including a missing grant, is a failure toast.
+ * The radio is [android.net.wifi.WifiManager.isWifiEnabled]. Settings.Global
+ * wifi_on is not the state: on a Galaxy A23 it can read 0 while Wi-Fi is connected.
+ *
+ * `cmd wifi` changes the radio for the shell user and fails for this app's uid.
+ * [android.net.wifi.WifiManager.setWifiEnabled] is the call an app process can
+ * make, and only while the app targets [MAX_TARGET_SDK] or lower.
  */
 object WifiEnable {
-    /** How long to wait before deciding the silent change did not stick. */
-    const val SETTLE_MS = 700L
+    const val MAX_TARGET_SDK = 28
+    const val SETTLE_MS = 2_000L
+    const val POLL_MS = 200L
 
     enum class Result { ON, OFF, FAILED }
 
-    fun setting(on: Boolean): Int = if (on) 1 else 0
-
-    fun command(on: Boolean): String = if (on) "enabled" else "disabled"
-
-    fun result(secureAllowed: Boolean, wantedOn: Boolean, radioNow: Boolean): Result {
-        if (secureAllowed && radioNow == wantedOn) {
-            return if (wantedOn) Result.ON else Result.OFF
-        }
-        return Result.FAILED
+    fun result(wantedOn: Boolean, radioNow: Boolean): Result {
+        if (radioNow != wantedOn) return Result.FAILED
+        return if (wantedOn) Result.ON else Result.OFF
     }
 }

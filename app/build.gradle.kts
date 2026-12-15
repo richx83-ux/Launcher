@@ -10,7 +10,11 @@ android {
     defaultConfig {
         applicationId = "com.easyhome.launcher"
         minSdk = 24
-        targetSdk = 35
+        // WifiManager.setWifiEnabled is refused for an app process when targetSdk is 29
+        // or higher. `cmd wifi` only works as the shell user, so this app stays on 28
+        // and calls setWifiEnabled itself. Do not raise this or the toggle dies, and
+        // do not open a Wi-Fi panel instead. Keep in step with WifiEnable.MAX_TARGET_SDK.
+        targetSdk = 28
         versionCode = 1
         versionName = "1.0.0"
     }
