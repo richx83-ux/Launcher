@@ -5,9 +5,9 @@ import org.junit.Test
 
 class HomeDensityTest {
     @Test
-    fun fourContactShortcutsFillOneLargeIcon() {
-        assertEquals(4, HomeDensity.CONTACTS_PER_LARGE_ICON)
-        assertEquals(2, HomeDensity.SMALL_EDGE)
+    fun smallContactsAreTwoOnARow() {
+        assertEquals(2, HomeDensity.SMALL_COLUMNS)
+        assertEquals(HomeDensity.LARGE_COLUMNS, HomeDensity.SMALL_COLUMNS)
     }
 
     @Test

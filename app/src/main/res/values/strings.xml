@@ -61,7 +61,7 @@
     <string name="icon_size">Icon size</string>
     <string name="icon_size_normal">Normal</string>
     <string name="icon_size_small">Small</string>
-    <string name="icon_size_note">Small packs contact shortcuts four into the space of one icon, in a two by two block. Phone, WhatsApp, and the other main icons stay large.</string>
+    <string name="icon_size_note">Small shows contact shortcuts two on a row, with a round photo and the name. Phone, WhatsApp, and the other main icons stay large.</string>
     <string name="switch_launcher">Switch launcher</string>
 
     <string name="back">Back</string>

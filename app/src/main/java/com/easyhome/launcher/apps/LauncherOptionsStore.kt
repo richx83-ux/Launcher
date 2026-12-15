@@ -15,7 +15,7 @@ class LauncherOptionsStore(context: Context) {
         prefs.edit().putBoolean(SHOW_SWITCH, show).apply()
     }
 
-    /** False keeps every home icon large. True packs contact shortcuts 2 by 2. */
+    /** False keeps every home icon large. True draws contact shortcuts two on a row. */
     fun smallContactIcons(): Boolean = prefs.getString(ICON_SIZE, SIZE_NORMAL) == SIZE_SMALL
 
     fun setSmallContactIcons(small: Boolean) {

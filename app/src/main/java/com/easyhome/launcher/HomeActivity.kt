@@ -2,16 +2,18 @@ package com.easyhome.launcher
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Outline
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.TextUtils
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -111,59 +113,22 @@ class HomeActivity : AppCompatActivity() {
         val smallContacts = LauncherOptionsStore(this).smallContactIcons()
         val (largeKeys, smallKeys) = HomeDensity.partition(icons.map { it.key }, smallContacts)
         val byKey = icons.associateBy { it.key }
-        addLargeRows(largeKeys.mapNotNull { byKey[it] })
-        addSmallRows(smallKeys.mapNotNull { byKey[it] })
+        addIconRows(largeKeys.mapNotNull { byKey[it] }, HomeDensity.LARGE_COLUMNS, small = false)
+        addIconRows(smallKeys.mapNotNull { byKey[it] }, HomeDensity.SMALL_COLUMNS, small = true)
     }
 
-    private fun addLargeRows(icons: List<HomeIcon>) {
-        icons.chunked(HomeDensity.LARGE_COLUMNS).forEach { rowIcons ->
+    private fun addIconRows(icons: List<HomeIcon>, columns: Int, small: Boolean) {
+        icons.chunked(columns).forEach { rowIcons ->
             val row = iconRow()
             rowIcons.forEach { icon ->
                 val item = ItemHomeIconBinding.inflate(layoutInflater, row, false)
-                bindIcon(item, icon, small = false)
+                bindIcon(item, icon, small)
                 item.root.layoutParams = weightedSlot(marginDp(6))
                 row.addView(item.root)
             }
             if (rowIcons.size == 1) row.addView(spacer())
             binding.homeIcons.addView(row)
         }
-    }
-
-    /** Each cell is a 2 by 2 block, the same slot as one large icon. */
-    private fun addSmallRows(icons: List<HomeIcon>) {
-        if (icons.isEmpty()) return
-        val cells = icons.chunked(HomeDensity.CONTACTS_PER_LARGE_ICON)
-        cells.chunked(HomeDensity.LARGE_COLUMNS).forEach { rowCells ->
-            val row = iconRow()
-            rowCells.forEach { cellIcons -> row.addView(smallCell(cellIcons)) }
-            if (rowCells.size == 1) row.addView(spacer())
-            binding.homeIcons.addView(row)
-        }
-    }
-
-    private fun smallCell(icons: List<HomeIcon>): LinearLayout {
-        val cell = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = weightedSlot(marginDp(6))
-        }
-        icons.chunked(HomeDensity.SMALL_EDGE).forEach { pair ->
-            val line = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                )
-            }
-            pair.forEach { icon ->
-                val item = ItemHomeIconBinding.inflate(layoutInflater, line, false)
-                bindIcon(item, icon, small = true)
-                item.root.layoutParams = weightedSlot(marginDp(2))
-                line.addView(item.root)
-            }
-            if (pair.size == 1) line.addView(spacer())
-            cell.addView(line)
-        }
-        return cell
     }
 
     private fun iconRow(): LinearLayout {
@@ -201,16 +166,22 @@ class HomeActivity : AppCompatActivity() {
                 width = iconPx
                 height = iconPx
             }
+            item.icon.scaleType = ImageView.ScaleType.CENTER_CROP
+            item.icon.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+            item.icon.clipToOutline = true
             item.label.setTextSize(
                 TypedValue.COMPLEX_UNIT_PX,
                 resources.getDimension(R.dimen.text_home_small),
             )
-            item.label.maxLines = 1
-            item.label.ellipsize = TextUtils.TruncateAt.END
+            item.label.maxLines = 2
             val pad = resources.getDimensionPixelSize(R.dimen.home_small_pad)
             item.root.setPadding(pad, pad, pad, pad)
             item.root.minimumHeight = 0
-            (item.label.layoutParams as ViewGroup.MarginLayoutParams).topMargin = pad
+            (item.label.layoutParams as ViewGroup.MarginLayoutParams).topMargin = pad / 2
         }
         val drawable = icon.icon ?: icon.packageName?.let { iconFor(it) }
         if (drawable == null) {
