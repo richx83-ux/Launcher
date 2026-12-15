@@ -11,13 +11,18 @@ import android.os.Build
 import android.provider.Settings
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
+import java.util.concurrent.TimeUnit
 
 /**
  * Turns Wi-Fi on with no screen when the phone allows it.
- * [WifiManager.setWifiEnabled] is tried first. On Android 10 and later that
- * call usually returns false unless the app is privileged. If
- * [Manifest.permission.WRITE_SECURE_SETTINGS] is granted, the global Wi-Fi
- * setting is written instead. The system panel is only for when both fail.
+ *
+ * When [Manifest.permission.WRITE_SECURE_SETTINGS] is granted, this does not
+ * call [WifiManager.setWifiEnabled]. On a Pixel that call opens the Wi-Fi
+ * panel by itself. The press writes [Settings.Global.WIFI_ON] and runs
+ * `cmd wifi set-wifi-enabled enabled`. The system panel is not used.
+ *
+ * Without that grant, [WifiManager.setWifiEnabled] is tried, and the panel
+ * is only a last resort.
  */
 class WifiControl(context: Context) {
     private val app = context.applicationContext
@@ -29,10 +34,14 @@ class WifiControl(context: Context) {
     }
 
     fun enableSilently(): WifiEnable.Result {
-        val radioAccepted = setRadio(true)
-        val secureAllowed = canWriteSecureSettings()
-        val secureAccepted = !radioAccepted && secureAllowed && writeWifiOn()
-        return WifiEnable.result(radioAccepted, secureAllowed, secureAccepted)
+        val wrote = writeWifiOn()
+        val secureAllowed = wrote || canWriteSecureSettings()
+        if (secureAllowed) {
+            // setWifiEnabled opens the Pixel Wi-Fi panel, so it is not called.
+            Thread { runWifiCommand() }.start()
+            return WifiEnable.result(secureAllowed = true, radioAccepted = false)
+        }
+        return WifiEnable.result(secureAllowed = false, radioAccepted = setRadio(true))
     }
 
     @Suppress("DEPRECATION")
@@ -58,6 +67,20 @@ class WifiControl(context: Context) {
         return try {
             Settings.Global.putInt(app.contentResolver, Settings.Global.WIFI_ON, 1)
         } catch (e: SecurityException) {
+            false
+        }
+    }
+
+    /** Shell helper. It does not open a settings panel. */
+    private fun runWifiCommand(): Boolean {
+        return try {
+            val process = Runtime.getRuntime().exec(
+                arrayOf("cmd", "wifi", "set-wifi-enabled", "enabled"),
+            )
+            val finished = process.waitFor(2, TimeUnit.SECONDS)
+            if (!finished) process.destroy()
+            finished && process.exitValue() == 0
+        } catch (e: Exception) {
             false
         }
     }

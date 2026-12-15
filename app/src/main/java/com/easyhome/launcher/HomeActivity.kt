@@ -24,6 +24,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -451,8 +452,8 @@ class HomeActivity : AppCompatActivity() {
         if (wifiRestarting || wifiControl.connected()) return
         when (wifiControl.enableSilently()) {
             WifiEnable.Result.ENABLED -> {
+                Toast.makeText(this, R.string.wifi_turning_on, Toast.LENGTH_SHORT).show()
                 wifiRestarting = true
-                binding.wifiMessage.setText(R.string.wifi_turning_on)
                 binding.wifiStatus.isClickable = false
                 handler.postDelayed(wifiRefresh, 800)
             }
