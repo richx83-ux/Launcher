@@ -58,6 +58,10 @@
     <string name="leave_admin">Leave admin</string>
     <string name="show_switch_launcher">Show switch launcher button</string>
     <string name="show_switch_launcher_note">Puts a Switch launcher button on the home screen. It opens the phone list of home apps so you can switch back.</string>
+    <string name="icon_size">Icon size</string>
+    <string name="icon_size_normal">Normal</string>
+    <string name="icon_size_small">Small</string>
+    <string name="icon_size_note">Small packs contact shortcuts four into the space of one icon, in a two by two block. Phone, WhatsApp, and the other main icons stay large.</string>
     <string name="switch_launcher">Switch launcher</string>
 
     <string name="back">Back</string>

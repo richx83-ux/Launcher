@@ -5,9 +5,12 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.text.format.DateFormat
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -25,9 +28,10 @@ import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
+import com.easyhome.launcher.policy.HomeDateLine
+import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.ui.launchExternal
-import java.util.Date
-import java.util.Locale
+import java.util.Calendar
 
 class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
@@ -57,8 +61,7 @@ class HomeActivity : AppCompatActivity() {
         )
         val hold = View.OnTouchListener { _, event -> onClockTouch(event) }
         binding.clock.setOnTouchListener(hold)
-        binding.day.setOnTouchListener(hold)
-        binding.date.setOnTouchListener(hold)
+        binding.dayDate.setOnTouchListener(hold)
         binding.switchLauncher.setOnClickListener {
             launchExternal(PackageActions.homeSettings())
         }
@@ -90,11 +93,9 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun bindClock() {
-        val now = Date()
-        val datePattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMMMy")
-        binding.clock.text = DateFormat.getTimeFormat(this).format(now)
-        binding.day.text = DateFormat.format("EEEE", now)
-        binding.date.text = DateFormat.format(datePattern, now)
+        val now = Calendar.getInstance()
+        binding.clock.text = DateFormat.getTimeFormat(this).format(now.time)
+        binding.dayDate.text = HomeDateLine.format(now)
     }
 
     private fun bindIcons() {
@@ -107,37 +108,110 @@ class HomeActivity : AppCompatActivity() {
         val icons = keys.mapNotNull { key ->
             shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
         }
-        icons.chunked(2).forEach { rowIcons ->
-            val row = LinearLayout(this).apply {
+        val smallContacts = LauncherOptionsStore(this).smallContactIcons()
+        val (largeKeys, smallKeys) = HomeDensity.partition(icons.map { it.key }, smallContacts)
+        val byKey = icons.associateBy { it.key }
+        addLargeRows(largeKeys.mapNotNull { byKey[it] })
+        addSmallRows(smallKeys.mapNotNull { byKey[it] })
+    }
+
+    private fun addLargeRows(icons: List<HomeIcon>) {
+        icons.chunked(HomeDensity.LARGE_COLUMNS).forEach { rowIcons ->
+            val row = iconRow()
+            rowIcons.forEach { icon ->
+                val item = ItemHomeIconBinding.inflate(layoutInflater, row, false)
+                bindIcon(item, icon, small = false)
+                item.root.layoutParams = weightedSlot(marginDp(6))
+                row.addView(item.root)
+            }
+            if (rowIcons.size == 1) row.addView(spacer())
+            binding.homeIcons.addView(row)
+        }
+    }
+
+    /** Each cell is a 2 by 2 block, the same slot as one large icon. */
+    private fun addSmallRows(icons: List<HomeIcon>) {
+        if (icons.isEmpty()) return
+        val cells = icons.chunked(HomeDensity.CONTACTS_PER_LARGE_ICON)
+        cells.chunked(HomeDensity.LARGE_COLUMNS).forEach { rowCells ->
+            val row = iconRow()
+            rowCells.forEach { cellIcons -> row.addView(smallCell(cellIcons)) }
+            if (rowCells.size == 1) row.addView(spacer())
+            binding.homeIcons.addView(row)
+        }
+    }
+
+    private fun smallCell(icons: List<HomeIcon>): LinearLayout {
+        val cell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = weightedSlot(marginDp(6))
+        }
+        icons.chunked(HomeDensity.SMALL_EDGE).forEach { pair ->
+            val line = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                 )
             }
-            rowIcons.forEach { icon ->
-                val item = ItemHomeIconBinding.inflate(layoutInflater, row, false)
-                bindIcon(item, icon)
-                val margin = (6 * resources.displayMetrics.density).toInt()
-                item.root.layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f,
-                ).apply { setMargins(margin, margin, margin, margin) }
-                row.addView(item.root)
+            pair.forEach { icon ->
+                val item = ItemHomeIconBinding.inflate(layoutInflater, line, false)
+                bindIcon(item, icon, small = true)
+                item.root.layoutParams = weightedSlot(marginDp(2))
+                line.addView(item.root)
             }
-            if (rowIcons.size == 1) {
-                val spacer = android.widget.Space(this)
-                spacer.layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
-                row.addView(spacer)
-            }
-            binding.homeIcons.addView(row)
+            if (pair.size == 1) line.addView(spacer())
+            cell.addView(line)
+        }
+        return cell
+    }
+
+    private fun iconRow(): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
         }
     }
 
-    private fun bindIcon(item: ItemHomeIconBinding, icon: HomeIcon) {
+    private fun weightedSlot(margin: Int): LinearLayout.LayoutParams {
+        return LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f,
+        ).apply { setMargins(margin, margin, margin, margin) }
+    }
+
+    private fun spacer(): View {
+        return android.widget.Space(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+        }
+    }
+
+    private fun marginDp(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
+
+    private fun bindIcon(item: ItemHomeIconBinding, icon: HomeIcon, small: Boolean) {
         item.label.text = icon.label
         item.root.contentDescription = getString(R.string.open_app_cd, icon.label)
+        if (small) {
+            val iconPx = resources.getDimensionPixelSize(R.dimen.icon_home_small)
+            item.icon.layoutParams = item.icon.layoutParams.apply {
+                width = iconPx
+                height = iconPx
+            }
+            item.label.setTextSize(
+                TypedValue.COMPLEX_UNIT_PX,
+                resources.getDimension(R.dimen.text_home_small),
+            )
+            item.label.maxLines = 1
+            item.label.ellipsize = TextUtils.TruncateAt.END
+            val pad = resources.getDimensionPixelSize(R.dimen.home_small_pad)
+            item.root.setPadding(pad, pad, pad, pad)
+            item.root.minimumHeight = 0
+            (item.label.layoutParams as ViewGroup.MarginLayoutParams).topMargin = pad
+        }
         val drawable = icon.icon ?: icon.packageName?.let { iconFor(it) }
         if (drawable == null) {
             item.icon.isVisible = false

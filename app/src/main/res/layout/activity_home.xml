@@ -31,25 +31,20 @@
             app:autoSizeTextType="uniform" />
 
         <TextView
-            android:id="@+id/day"
+            android:id="@+id/day_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
+            android:maxLines="1"
             android:textAlignment="center"
             android:textColor="@color/text_primary"
             android:textSize="@dimen/text_day"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/date"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center"
-            android:textAlignment="center"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_date" />
+            android:textStyle="bold"
+            app:autoSizeMaxTextSize="@dimen/text_day"
+            app:autoSizeMinTextSize="16sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform" />
 
         <TextView
             android:id="@+id/hold_hint"

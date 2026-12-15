@@ -15,8 +15,18 @@ class LauncherOptionsStore(context: Context) {
         prefs.edit().putBoolean(SHOW_SWITCH, show).apply()
     }
 
+    /** False keeps every home icon large. True packs contact shortcuts 2 by 2. */
+    fun smallContactIcons(): Boolean = prefs.getString(ICON_SIZE, SIZE_NORMAL) == SIZE_SMALL
+
+    fun setSmallContactIcons(small: Boolean) {
+        prefs.edit().putString(ICON_SIZE, if (small) SIZE_SMALL else SIZE_NORMAL).apply()
+    }
+
     private companion object {
         const val PREFS = "launcher_options"
         const val SHOW_SWITCH = "show_switch_launcher"
+        const val ICON_SIZE = "icon_size"
+        const val SIZE_NORMAL = "normal"
+        const val SIZE_SMALL = "small"
     }
 }

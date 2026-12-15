@@ -2,7 +2,7 @@
 
 Easy Home is an Android home-screen launcher for older adults. Icons and type are large. The colors are high contrast.
 
-The everyday home screen is a large clock (time, then the day, then the date) and large icons. There are no Open or Options buttons on that screen. Tapping an icon opens the app. A **Switch launcher** button appears only after admin turns on **Show switch launcher button**. It opens the system Home app list (`Settings.ACTION_HOME_SETTINGS`) so another launcher can be chosen. The home page shows up to 12 icons: Phone, Contacts, WhatsApp, Camera, Photos, and a few more such as Messages, Calendar, and Clock when they are installed and not hidden. Camera and status shortcuts appear only when this phone's WhatsApp accepts them. A specific person is added from WhatsApp’s Add to home screen, not as a built-in chat icon.
+The everyday home screen is a large clock (the time, then one line such as Tuesday 15th December) and large icons. There are no Open or Options buttons on that screen. Tapping an icon opens the app. A **Switch launcher** button appears only after admin turns on **Show switch launcher button**. It opens the system Home app list (`Settings.ACTION_HOME_SETTINGS`) so another launcher can be chosen. The home page shows up to 12 icons: Phone, Contacts, WhatsApp, Camera, Photos, and a few more such as Messages, Calendar, and Clock when they are installed and not hidden. Camera and status shortcuts appear only when this phone's WhatsApp accepts them. A specific person is added from WhatsApp’s Add to home screen, not as a built-in chat icon. Admin can set **Icon size** to **Small**. That keeps Phone, WhatsApp, and the other main icons large, and draws contact shortcuts four to a large icon, in a two by two block. **Normal** leaves every icon large. The choice is saved on the phone.
 
 ## End user and admin
 
@@ -12,8 +12,8 @@ The everyday home screen is a large clock (time, then the day, then the date) an
 
 ## Screens
 
-- **Home.** Centered time, day, and date, then large icons. Hold the time for 5 seconds to open admin. **Switch launcher** is hidden unless admin has turned it on.
-- **Admin.** Set as home, **Show switch launcher button**, the current home icons with **Remove from home**, saved chat shortcuts that did not fit, All apps, Hidden apps, and Other installed items.
+- **Home.** Centered time, then one line with the weekday, the date, and the month, then large icons. Hold the time for 5 seconds to open admin. **Switch launcher** is hidden unless admin has turned it on.
+- **Admin.** Set as home, **Show switch launcher button**, **Icon size** (Normal or Small), the current home icons with **Remove from home**, saved chat shortcuts that did not fit, All apps, Hidden apps, and Other installed items.
 - **All apps.** Every launchable app that is not hidden, with search. Each row can be opened or changed. Admin only.
 - **Other installed items.** Packages that do not have a home-screen icon. Items you added are listed first. System packages stay behind **Show system items**. Admin only.
 - **App options.** Open, pin or remove from home, hide, phone settings, and uninstall when Android allows it. Admin only.
