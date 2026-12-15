@@ -11,13 +11,13 @@ class PinnedShortcutKeysTest {
         val key = PinnedShortcutKeys.key("com.whatsapp", "Doreen Stafford")
         assertTrue(key.startsWith("sc:"))
         assertFalse(key == "whatsapp")
-        assertFalse(key == LauncherPolicy.SHORTCUT_CHAT)
+        assertFalse(key == "whatsapp_chat")
         assertEquals(key, PinnedShortcutKeys.key("com.whatsapp", "Doreen Stafford"))
     }
 
     @Test
     fun placeAddsTheContactWhenThePageHasRoom() {
-        val home = listOf("phone", "contacts", "whatsapp", "whatsapp_chat")
+        val home = listOf("phone", "contacts", "whatsapp")
         val key = PinnedShortcutKeys.key("com.whatsapp", "doreen")
         assertEquals(home + key, PinnedShortcutKeys.place(home, key))
     }

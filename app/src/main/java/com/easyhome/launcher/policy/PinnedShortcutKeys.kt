@@ -4,7 +4,7 @@ import java.security.MessageDigest
 
 /**
  * Keys for shortcuts another app asked this launcher to pin, such as a WhatsApp chat.
- * They are separate from the WhatsApp app icon and from [LauncherPolicy.SHORTCUT_CHAT].
+ * They are separate from the WhatsApp app icon. The old `whatsapp_chat` tile is not used.
  */
 object PinnedShortcutKeys {
     const val PREFIX = "sc:"

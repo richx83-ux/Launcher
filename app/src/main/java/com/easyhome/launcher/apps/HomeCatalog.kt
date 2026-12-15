@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
-import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.MediaStore
@@ -54,18 +53,7 @@ class HomeCatalog(private val pm: PackageManager) {
         return keys.distinct().take(HomePins.MAX_HOME_ICONS)
     }
 
-    /** True when a chat icon belongs on the home screen for this phone. */
-    fun showWhatsAppChat(hidden: Set<String>): Boolean {
-        val pkg = whatsAppPackage() ?: return false
-        return LauncherPolicy.isListed(pkg, hidden)
-    }
-
     fun resolve(key: String, hidden: Set<String>, labelOf: (Int) -> String): HomeIcon? {
-        if (key == LauncherPolicy.SHORTCUT_CHAT) {
-            val pkg = whatsAppPackage() ?: return null
-            if (!LauncherPolicy.isListed(pkg, hidden)) return null
-            return HomeIcon(key, labelOf(R.string.shortcut_whatsapp_chat), chatLaunch(pkg), pkg)
-        }
         if (key.startsWith(PKG_PREFIX)) {
             val pkg = key.removePrefix(PKG_PREFIX)
             if (!LauncherPolicy.isListed(pkg, hidden)) return null
@@ -80,8 +68,7 @@ class HomeCatalog(private val pm: PackageManager) {
         }
         val source = sourceFor(key) ?: return null
         val raw = source.second ?: return null
-        // A packaged intent (WhatsApp chat) is still launched if resolveActivity misses it.
-        val launch = pm.prepareLaunch(raw) ?: raw.takeIf { it.component != null || it.`package` != null } ?: return null
+        val launch = pm.prepareLaunch(raw) ?: return null
         val pkg = launch.component?.packageName ?: launch.`package`
         if (pkg != null && !LauncherPolicy.isListed(pkg, hidden)) return null
         return HomeIcon(key, labelOf(source.first), launch, pkg)
@@ -116,7 +103,6 @@ class HomeCatalog(private val pm: PackageManager) {
     fun whatsAppShortcuts(hidden: Set<String>): List<HomeTile> {
         val pkg = whatsAppPackage() ?: return emptyList()
         if (!LauncherPolicy.isListed(pkg, hidden)) return emptyList()
-        val chat = chatLaunch(pkg)
         val camera = cameraCandidates(pkg).firstNotNullOfOrNull { pm.prepareLaunch(it) }
         val status = statusCandidates(pkg)
             .firstNotNullOfOrNull { pm.prepareLaunch(it) }
@@ -125,12 +111,10 @@ class HomeCatalog(private val pm: PackageManager) {
                 cameraComponent != null && candidate.component == cameraComponent
             }
         return LauncherPolicy.whatsAppShortcutIds(
-            chat = true,
             camera = camera != null,
             status = status != null,
         ).mapNotNull { id ->
             val intent = when (id) {
-                LauncherPolicy.SHORTCUT_CHAT -> chat
                 LauncherPolicy.SHORTCUT_CAMERA -> camera
                 LauncherPolicy.SHORTCUT_STATUS -> status
                 else -> null
@@ -246,7 +230,6 @@ class HomeCatalog(private val pm: PackageManager) {
             "messages" -> R.string.tile_messages to messagesIntent()
             "calendar" -> R.string.tile_calendar to calendarIntent()
             "clock" -> R.string.tile_clock to clockIntent()
-            LauncherPolicy.SHORTCUT_CHAT,
             LauncherPolicy.SHORTCUT_CAMERA,
             LauncherPolicy.SHORTCUT_STATUS,
             -> {
@@ -259,46 +242,6 @@ class HomeCatalog(private val pm: PackageManager) {
 
     private fun knownLaunch(vararg packages: String): Intent? {
         return packages.firstNotNullOfOrNull { pm.getLaunchIntentForPackage(it) }
-    }
-
-    /**
-     * Official WhatsApp "pick a chat" action, then the current deep links.
-     * If none resolve, the share intent is still returned so the icon stays on
-     * the home screen whenever WhatsApp is installed.
-     */
-    private fun chatLaunch(pkg: String): Intent {
-        return chatCandidates(pkg).firstNotNullOfOrNull { pm.prepareLaunch(it) } ?: chatFallback(pkg)
-    }
-
-    private fun chatFallback(pkg: String): Intent {
-        return Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            addCategory(Intent.CATEGORY_DEFAULT)
-            setPackage(pkg)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        }
-    }
-
-    private fun chatCandidates(pkg: String): List<Intent> {
-        return listOf(
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                addCategory(Intent.CATEGORY_DEFAULT)
-                setPackage(pkg)
-            },
-            Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send")).apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-                setPackage(pkg)
-            },
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send")).apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-                setPackage(pkg)
-            },
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/")).apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-                setPackage(pkg)
-            },
-        )
     }
 
     /**
@@ -328,7 +271,6 @@ class HomeCatalog(private val pm: PackageManager) {
 
     private fun shortcutLabel(id: String): Int {
         return when (id) {
-            LauncherPolicy.SHORTCUT_CHAT -> R.string.shortcut_whatsapp_chat
             LauncherPolicy.SHORTCUT_CAMERA -> R.string.shortcut_whatsapp_camera
             LauncherPolicy.SHORTCUT_STATUS -> R.string.shortcut_whatsapp_status
             else -> R.string.tile_whatsapp

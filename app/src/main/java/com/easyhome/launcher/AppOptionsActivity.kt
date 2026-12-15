@@ -125,14 +125,13 @@ class AppOptionsActivity : AppCompatActivity() {
         val pins = PinnedHomeStore(this)
         val hidden = hiddenStore.hidden()
         val defaults = home.defaultKeys(hidden)
-        val includeChat = home.showWhatsAppChat(hidden)
         val key = home.pinKeyForPackage(entry.packageName)
-        val onHome = key in pins.displayKeys(defaults, includeChat)
+        val onHome = key in pins.displayKeys(defaults)
         binding.pin.setText(if (onHome) R.string.remove_from_home else R.string.pin_to_home)
         binding.pin.setOnClickListener {
             if (onHome) {
-                pins.unpin(key, defaults, includeChat)
-            } else if (!pins.pin(key, defaults, includeChat)) {
+                pins.unpin(key, defaults)
+            } else if (!pins.pin(key, defaults)) {
                 showNotice(getString(R.string.home_full))
                 return@setOnClickListener
             }

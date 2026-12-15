@@ -47,19 +47,18 @@ class LauncherPolicyTest {
     fun whatsAppShortcutsAppearOnlyWhenTheyResolve() {
         assertEquals(
             emptyList<String>(),
-            LauncherPolicy.whatsAppShortcutIds(chat = false, camera = false, status = false),
+            LauncherPolicy.whatsAppShortcutIds(camera = false, status = false),
         )
         assertEquals(
             listOf(LauncherPolicy.SHORTCUT_CAMERA),
-            LauncherPolicy.whatsAppShortcutIds(chat = false, camera = true, status = false),
+            LauncherPolicy.whatsAppShortcutIds(camera = true, status = false),
         )
         assertEquals(
             listOf(
-                LauncherPolicy.SHORTCUT_CHAT,
                 LauncherPolicy.SHORTCUT_CAMERA,
                 LauncherPolicy.SHORTCUT_STATUS,
             ),
-            LauncherPolicy.whatsAppShortcutIds(chat = true, camera = true, status = true),
+            LauncherPolicy.whatsAppShortcutIds(camera = true, status = true),
         )
     }
 }

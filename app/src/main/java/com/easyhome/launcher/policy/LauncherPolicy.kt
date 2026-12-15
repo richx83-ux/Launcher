@@ -24,7 +24,6 @@ object LauncherPolicy {
     /** Same bit as [android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP]. */
     const val FLAG_UPDATED_SYSTEM_APP = 128
 
-    const val SHORTCUT_CHAT = "whatsapp_chat"
     const val SHORTCUT_CAMERA = "whatsapp_camera"
     const val SHORTCUT_STATUS = "whatsapp_status"
 
@@ -41,12 +40,11 @@ object LauncherPolicy {
     fun offersUninstall(kind: RemovalKind): Boolean = kind != RemovalKind.SYSTEM_ONLY
 
     /**
-     * WhatsApp extras are shown only for intents that resolve.
-     * Order stays chat, then camera, then status.
+     * WhatsApp camera and status are shown only for intents that resolve.
+     * A specific chat is a pinned shortcut from WhatsApp, not one of these ids.
      */
-    fun whatsAppShortcutIds(chat: Boolean, camera: Boolean, status: Boolean): List<String> {
+    fun whatsAppShortcutIds(camera: Boolean, status: Boolean): List<String> {
         return buildList {
-            if (chat) add(SHORTCUT_CHAT)
             if (camera) add(SHORTCUT_CAMERA)
             if (status) add(SHORTCUT_STATUS)
         }

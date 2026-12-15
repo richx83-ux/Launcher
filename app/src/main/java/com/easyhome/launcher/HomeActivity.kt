@@ -101,7 +101,7 @@ class HomeActivity : AppCompatActivity() {
         val hidden = HiddenAppsStore(this).hidden()
         val catalog = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
-        val keys = pins.displayKeys(catalog.defaultKeys(hidden), catalog.showWhatsAppChat(hidden))
+        val keys = pins.displayKeys(catalog.defaultKeys(hidden))
         val shortcuts = PinnedShortcutStore(this)
         binding.homeIcons.removeAllViews()
         val icons = keys.mapNotNull { key ->

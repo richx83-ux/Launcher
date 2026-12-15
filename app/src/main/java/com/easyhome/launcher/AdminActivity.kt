@@ -14,7 +14,6 @@ import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.databinding.ActivityAdminBinding
-import com.easyhome.launcher.policy.LauncherPolicy
 import com.easyhome.launcher.databinding.ItemAppCardBinding
 import com.easyhome.launcher.ui.CardBinder
 import com.easyhome.launcher.ui.launchExternal
@@ -90,39 +89,29 @@ class AdminActivity : AppCompatActivity() {
         val catalog = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
         val defaults = catalog.defaultKeys(hidden)
-        val includeChat = catalog.showWhatsAppChat(hidden)
         val shortcuts = PinnedShortcutStore(this)
-        val shown = pins.displayKeys(defaults, includeChat)
+        val shown = pins.displayKeys(defaults)
         binding.pinList.removeAllViews()
         for (key in shown) {
             val icon = shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
             val card = ItemAppCardBinding.inflate(layoutInflater, binding.pinList, true)
             val label = icon?.label ?: key
-            val chatStays = key == LauncherPolicy.SHORTCUT_CHAT
             CardBinder.bind(
                 card = card,
                 label = label,
-                subtitle = when {
-                    icon == null -> getString(R.string.not_on_phone)
-                    chatStays -> getString(R.string.chat_stays)
-                    else -> null
-                },
+                subtitle = if (icon == null) getString(R.string.not_on_phone) else null,
                 icon = icon?.icon ?: icon?.packageName?.let { packageIcon(it) },
                 openDescription = icon?.let { getString(R.string.open_app_cd, it.label) },
-                actionLabel = if (chatStays) null else getString(R.string.remove_from_home),
-                actionDescription = if (chatStays) null else getString(R.string.remove_from_home),
+                actionLabel = getString(R.string.remove_from_home),
+                actionDescription = getString(R.string.remove_from_home),
                 onOpen = icon?.let { homeIcon ->
                     {
                         if (!shortcuts.launchShortcut(homeIcon.key)) launchExternal(homeIcon.intent)
                     }
                 },
-                onAction = if (chatStays) {
-                    null
-                } else {
-                    {
-                        pins.unpin(key, defaults, includeChat)
-                        bindPins()
-                    }
+                onAction = {
+                    pins.unpin(key, defaults)
+                    bindPins()
                 },
             )
         }
@@ -141,7 +130,7 @@ class AdminActivity : AppCompatActivity() {
                 actionLabel = getString(R.string.forget_shortcut),
                 actionDescription = getString(R.string.forget_shortcut),
                 onOpen = {
-                    if (!pins.pin(key, defaults, includeChat)) {
+                    if (!pins.pin(key, defaults)) {
                         showNotice(getString(R.string.home_full))
                     }
                     bindPins()
