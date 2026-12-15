@@ -2,17 +2,17 @@
 
 Easy Home is an Android home-screen launcher for older adults. Icons and type are large. The colors are high contrast.
 
-The everyday home screen is a large clock (time, then the day, then the date) and large icons. There are no Open or Options buttons on that screen. Tapping an icon opens the app. The home page shows up to 12 icons: Phone, Contacts, WhatsApp (plus shortcuts when the phone accepts them), Camera, Photos, and a few more such as Messages, Calendar, and Clock when they are installed and not hidden.
+The everyday home screen is a large clock (time, then the day, then the date) and large icons. There are no Open or Options buttons on that screen. Tapping an icon opens the app. The home page shows up to 12 icons: Phone, Contacts, WhatsApp, WhatsApp chat when WhatsApp is installed, Camera, Photos, and a few more such as Messages, Calendar, and Clock when they are installed and not hidden. Camera and status shortcuts appear only when this phone's WhatsApp accepts them.
 
 ## End user and admin
 
 **End user.** The home screen only. Pressing Back stays there.
 
-**Admin.** Press and hold **Settings** at the bottom of the home screen for 5 seconds, then enter **1234**. Until you tap **Leave admin** (or the app process ends), a tap on **Settings** opens admin again. Admin can set Easy Home as the home app, pin or remove home icons (12 at most), hide apps, and open uninstall or the system App info screen. Hiding does not delete an app.
+**Admin.** Press and hold the large time for 5 seconds, then enter **1234**. Until you tap **Leave admin** (or the app process ends), a tap on the time opens admin again. Admin can set Easy Home as the home app, pin or remove home icons (12 at most), hide apps, and open uninstall or the system App info screen. Hiding does not delete an app.
 
 ## Screens
 
-- **Home.** Centered time, day, and date, then large icons. **Settings** is only the hold target for admin.
+- **Home.** Centered time, day, and date, then large icons. Hold the time for 5 seconds to open admin.
 - **Admin.** Set as home, the current home icons with **Remove from home**, All apps, Hidden apps, and Other installed items.
 - **All apps.** Every launchable app that is not hidden, with search. Each row can be opened or changed. Admin only.
 - **Other installed items.** Packages that do not have a home-screen icon. Items you added are listed first. System packages stay behind **Show system items**. Admin only.
@@ -35,7 +35,7 @@ The debug APK is `app/build/outputs/apk/debug/app-debug.apk`.
 1. Install the APK: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 2. Open **Easy Home** from the current launcher, or press Home if Android asks which home app to use.
 3. Set the default home app under phone settings: **Apps → Default apps → Home app → Easy Home**. The exact labels vary by phone.
-4. Or hold **Settings** on the Easy Home screen for 5 seconds, enter **1234**, then tap **Set as home screen**. On Android 10 and later that is the system Home-role dialog. If it is missing, tap **Open home settings**.
+4. Or hold the large time on the Easy Home screen for 5 seconds, enter **1234**, then tap **Set as home screen**. On Android 10 and later that is the system Home-role dialog. If it is missing, tap **Open home settings**.
 
 Pressing Home should then open Easy Home. Pressing Back on the home screen does nothing, so it does not drop you into another launcher.
 
@@ -58,5 +58,5 @@ A third-party launcher cannot silently uninstall or disable packages.
 - **Updated system apps** can offer **Uninstall update**. That restores the version that came with the phone. It does not remove the system app.
 - **Disable** is not something this app can do. `PackageManager.setApplicationEnabledSetting` requires a privileged or device-owner app. **Open phone settings for this app** opens the system App info screen, where Disable appears only if Android allows it for that package. Some protected packages do not offer Disable at all.
 - **Hide** only removes an app from Easy Home. The package stays installed and keeps running. Hidden apps can be shown again from **Hidden apps**. The screen says they were not deleted.
-- WhatsApp shortcuts (message someone, WhatsApp camera, status) are shown only when `PackageManager` resolves an intent. If this phone's WhatsApp does not export those entry points, the extra buttons are left off. WhatsApp Business (`com.whatsapp.w4b`) is used only when the regular WhatsApp app is not installed.
+- **WhatsApp chat** is on the home screen when WhatsApp is installed. It uses WhatsApp's share action (`ACTION_SEND` text/plain), which opens a chat to pick. `whatsapp://send` and `https://api.whatsapp.com/send` are tried first if this phone resolves them. Camera and status icons are shown only when an intent resolves. WhatsApp Business (`com.whatsapp.w4b`) is used only when the regular WhatsApp app is not installed.
 - On Android 11 and later, packages outside the `<queries>` declaration are hidden from the app unless `QUERY_ALL_PACKAGES` is granted. A Play-distributed build would also need Google's declaration for that permission. Sideloading with the permission in the manifest grants it at install.

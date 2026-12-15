@@ -8,13 +8,29 @@ import android.content.pm.ResolveInfo
 import android.os.Build
 
 fun PackageManager.resolve(intent: Intent): ResolveInfo? {
+    // startActivity adds CATEGORY_DEFAULT to implicit intents. resolveActivity does not,
+    // so WhatsApp's share / chat filter looks missing unless we add it first.
+    val probed = Intent(intent).apply {
+        if (component == null && !hasCategory(Intent.CATEGORY_DEFAULT)) {
+            addCategory(Intent.CATEGORY_DEFAULT)
+        }
+    }
     return try {
-        if (Build.VERSION.SDK_INT >= 33) {
-            resolveActivity(intent, PackageManager.ResolveInfoFlags.of(0))
+        val direct = if (Build.VERSION.SDK_INT >= 33) {
+            resolveActivity(probed, PackageManager.ResolveInfoFlags.of(0))
         } else {
             @Suppress("DEPRECATION")
-            resolveActivity(intent, 0)
+            resolveActivity(probed, 0)
         }
+        if (direct != null) return direct
+        val matches = if (Build.VERSION.SDK_INT >= 33) {
+            queryIntentActivities(probed, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            queryIntentActivities(probed, 0)
+        }
+        val pkg = probed.`package`
+        matches.firstOrNull { pkg == null || it.activityInfo?.packageName == pkg }
     } catch (e: RuntimeException) {
         null
     }

@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import android.view.MotionEvent
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -35,7 +36,7 @@ class HomeActivity : AppCompatActivity() {
     }
     private val holdUnlock = Runnable {
         holdArmed = false
-        binding.settings.setText(R.string.settings_hold)
+        showHoldHint(false)
         promptForAdmin()
     }
 
@@ -51,7 +52,10 @@ class HomeActivity : AppCompatActivity() {
                 }
             },
         )
-        binding.settings.setOnTouchListener { _, event -> onSettingsTouch(event) }
+        val hold = View.OnTouchListener { _, event -> onClockTouch(event) }
+        binding.clock.setOnTouchListener(hold)
+        binding.day.setOnTouchListener(hold)
+        binding.date.setOnTouchListener(hold)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -142,30 +146,33 @@ class HomeActivity : AppCompatActivity() {
         null
     }
 
-    private fun onSettingsTouch(event: MotionEvent): Boolean {
+    private fun onClockTouch(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 holdArmed = true
-                binding.settings.setText(R.string.settings_holding)
+                showHoldHint(true)
                 handler.postDelayed(holdUnlock, AdminSession.HOLD_MS)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val finishedHold = holdArmed && event.actionMasked == MotionEvent.ACTION_UP
+                val releasedEarly = holdArmed && event.actionMasked == MotionEvent.ACTION_UP
+                val wasUnlocked = AdminSession.unlocked
                 cancelHold()
-                if (finishedHold && AdminSession.unlocked) {
-                    openAdmin()
-                }
+                if (releasedEarly && wasUnlocked) openAdmin()
             }
         }
         return true
     }
 
+    private fun showHoldHint(show: Boolean) {
+        if (!::binding.isInitialized) return
+        binding.holdHint.isVisible = show
+    }
+
     private fun cancelHold() {
         handler.removeCallbacks(holdUnlock)
+        val wasArmed = holdArmed
         holdArmed = false
-        if (::binding.isInitialized) {
-            binding.settings.setText(R.string.settings_hold)
-        }
+        if (wasArmed) showHoldHint(false)
     }
 
     private fun promptForAdmin() {

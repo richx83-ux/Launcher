@@ -66,8 +66,10 @@ class HomeCatalog(private val pm: PackageManager) {
             return HomeIcon(key, label, launch, pkg)
         }
         val source = sourceFor(key) ?: return null
-        val launch = source.second?.let { pm.prepareLaunch(it) } ?: return null
-        val pkg = launch.component?.packageName
+        val raw = source.second ?: return null
+        // A packaged intent (WhatsApp chat) is still launched if resolveActivity misses it.
+        val launch = pm.prepareLaunch(raw) ?: raw.takeIf { it.component != null || it.`package` != null } ?: return null
+        val pkg = launch.component?.packageName ?: launch.`package`
         if (pkg != null && !LauncherPolicy.isListed(pkg, hidden)) return null
         return HomeIcon(key, labelOf(source.first), launch, pkg)
     }
@@ -101,7 +103,7 @@ class HomeCatalog(private val pm: PackageManager) {
     fun whatsAppShortcuts(hidden: Set<String>): List<HomeTile> {
         val pkg = whatsAppPackage() ?: return emptyList()
         if (!LauncherPolicy.isListed(pkg, hidden)) return emptyList()
-        val chat = chatCandidates(pkg).firstNotNullOfOrNull { pm.prepareLaunch(it) }
+        val chat = chatLaunch(pkg)
         val camera = cameraCandidates(pkg).firstNotNullOfOrNull { pm.prepareLaunch(it) }
         val status = statusCandidates(pkg)
             .firstNotNullOfOrNull { pm.prepareLaunch(it) }
@@ -110,7 +112,7 @@ class HomeCatalog(private val pm: PackageManager) {
                 cameraComponent != null && candidate.component == cameraComponent
             }
         return LauncherPolicy.whatsAppShortcutIds(
-            chat = chat != null,
+            chat = true,
             camera = camera != null,
             status = status != null,
         ).mapNotNull { id ->
@@ -246,13 +248,43 @@ class HomeCatalog(private val pm: PackageManager) {
         return packages.firstNotNullOfOrNull { pm.getLaunchIntentForPackage(it) }
     }
 
+    /**
+     * Official WhatsApp "pick a chat" action, then the current deep links.
+     * If none resolve, the share intent is still returned so the icon stays on
+     * the home screen whenever WhatsApp is installed.
+     */
+    private fun chatLaunch(pkg: String): Intent {
+        return chatCandidates(pkg).firstNotNullOfOrNull { pm.prepareLaunch(it) } ?: chatFallback(pkg)
+    }
+
+    private fun chatFallback(pkg: String): Intent {
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            addCategory(Intent.CATEGORY_DEFAULT)
+            setPackage(pkg)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        }
+    }
+
     private fun chatCandidates(pkg: String): List<Intent> {
         return listOf(
             Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
+                addCategory(Intent.CATEGORY_DEFAULT)
                 setPackage(pkg)
             },
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send")).setPackage(pkg),
+            Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send")).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                setPackage(pkg)
+            },
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send")).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                setPackage(pkg)
+            },
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/")).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                setPackage(pkg)
+            },
         )
     }
 
