@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Easy Home</string>
+
+    <string name="tile_phone">Phone</string>
+    <string name="tile_contacts">Contacts</string>
+    <string name="tile_whatsapp">WhatsApp</string>
+    <string name="tile_camera">Camera</string>
+    <string name="tile_gallery">Photos</string>
+    <string name="shortcut_whatsapp_chat">Message someone</string>
+    <string name="shortcut_whatsapp_camera">WhatsApp camera</string>
+    <string name="shortcut_whatsapp_status">Status</string>
+    <string name="not_on_phone">Not available</string>
+
+    <string name="open_app">Open</string>
+    <string name="open_app_cd">Open %1$s</string>
+    <string name="options">Options</string>
+    <string name="options_for">Options for %1$s</string>
+    <string name="show_again">Show again</string>
+    <string name="show_again_for">Show %1$s again</string>
+    <string name="forget_hidden">Remove from list</string>
+    <string name="forget_hidden_for">Remove %1$s from the hidden list</string>
+
+    <string name="all_apps">All apps</string>
+    <string name="hidden_apps">Hidden apps</string>
+    <string name="hidden_apps_count">Hidden apps (%1$d)</string>
+    <string name="other_items">Other installed items</string>
+
+    <string name="set_home_title">Easy Home is not your home screen yet</string>
+    <string name="set_home_body">Choose it as the Home app. Then this screen opens when you press the Home button.</string>
+    <string name="set_home_button">Set as home screen</string>
+    <string name="open_home_settings">Open home settings</string>
+    <string name="is_home">This is your home screen.</string>
+    <string name="whatsapp_shortcuts">WhatsApp shortcuts</string>
+    <string name="whatsapp_shortcuts_missing">WhatsApp is installed, but this phone did not accept extra buttons for a chat, the WhatsApp camera, or status.</string>
+
+    <string name="back">Back</string>
+    <string name="find_app">Find an app</string>
+    <string name="loading">Loading...</string>
+
+    <string name="all_apps_title">All apps</string>
+    <string name="all_apps_empty">No apps to show here. Go back and open Hidden apps. Those apps are still installed.</string>
+    <string name="all_apps_no_match">Nothing matches that search.</string>
+
+    <string name="hidden_title">Hidden apps</string>
+    <string name="hidden_header">These stay installed on the phone. Easy Home is only hiding them. Showing one puts it back. Nothing was deleted.</string>
+    <string name="hidden_empty">Nothing is hidden.</string>
+    <string name="still_installed">Still installed. Not deleted.</string>
+    <string name="not_installed_anymore">No longer installed</string>
+
+    <string name="comes_with_phone">Comes with the phone</string>
+    <string name="switched_off">Switched off</string>
+    <string name="no_home_icon">No home screen icon</string>
+
+    <string name="other_title">Other installed items</string>
+    <string name="other_header">These do not appear as home screen icons. Uninstall opens the phone confirmation. Protected system items cannot be removed or switched off by Easy Home.</string>
+    <string name="section_added">Added on this phone</string>
+    <string name="section_system">Comes with the phone. Easy Home cannot remove these.</string>
+    <string name="other_empty">No extra items you added. Tap Show system items to see packages that came with the phone. Android may hide some packages from this app.</string>
+    <string name="other_no_match">Nothing matches that search.</string>
+    <string name="show_system_items">Show system items</string>
+    <string name="hide_system_items">Hide system items</string>
+
+    <string name="uninstall">Uninstall</string>
+    <string name="uninstall_update">Uninstall update</string>
+    <string name="open_app_settings">Open phone settings for this app</string>
+    <string name="hide">Hide from this launcher</string>
+    <string name="show_on_home">Show in this launcher</string>
+    <string name="close">Close</string>
+    <string name="launch_failed">That could not be opened on this phone.</string>
+    <string name="missing_title">This is no longer installed</string>
+
+    <string name="explain_uninstall">Uninstall opens the Android confirmation screen. Easy Home cannot remove an app by itself. Nothing is deleted until you confirm there.</string>
+    <string name="explain_uninstall_update">This came with the phone and was later updated. Uninstall removes the update and restores the original version. It does not delete the system app. Android will ask you to confirm.</string>
+    <string name="explain_system">This came with the phone. Easy Home cannot delete it or switch it off. Hide it to remove it from this launcher. It stays installed. To try Disable, open phone settings for this app. Some system apps do not show Disable.</string>
+    <string name="explain_self">This is Easy Home. Uninstalling it removes this home screen. Android will ask you to confirm, then the phone returns to another home app.</string>
+    <string name="explain_hide_result">Hide only affects this launcher. The app stays installed. You can show it again from Hidden apps.</string>
+    <string name="hidden_note">This is hidden in Easy Home. It is still installed.</string>
+</resources>
