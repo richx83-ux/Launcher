@@ -23,7 +23,7 @@
     <string name="forget_hidden">Remove from list</string>
     <string name="forget_hidden_for">Remove %1$s from the hidden list</string>
 
-    <string name="all_apps">All apps</string>
+    <string name="all_apps">Add an app</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="hidden_apps_count">Hidden apps (%1$d)</string>
     <string name="other_items">Other installed items</string>
@@ -37,11 +37,11 @@
     <string name="whatsapp_shortcuts_missing">WhatsApp is installed, but this phone did not accept extra buttons for the WhatsApp camera or status.</string>
 
     <string name="settings_holding">Keep holding...</string>
-    <string name="pin_title">Admin number</string>
-    <string name="pin_body">Enter the admin number to change apps.</string>
-    <string name="pin_hint">Number</string>
+    <string name="pin_title">Admin</string>
+    <string name="pin_body">Enter the code to change apps.</string>
+    <string name="pin_hint">Code</string>
     <string name="pin_continue">Continue</string>
-    <string name="pin_wrong">That number is not right.</string>
+    <string name="pin_wrong">That is not right.</string>
     <string name="admin_title">Admin</string>
     <string name="admin_intro">These controls are for setup. The home screen stays a clock and large icons.</string>
     <string name="admin_home_heading">On the home screen</string>
@@ -55,7 +55,8 @@
     <string name="saved_shortcut_waiting">Saved. Not on the home screen yet.</string>
     <string name="forget_shortcut">Remove shortcut</string>
     <string name="widget_unsupported">Easy Home uses large icons. It cannot place a widget.</string>
-    <string name="leave_admin">Leave admin</string>
+    <string name="leave_admin">Exit admin</string>
+    <string name="exit_admin">Exit admin</string>
     <string name="admin_icon">Admin</string>
     <string name="admin_settings">Admin settings</string>
     <string name="show_switch_launcher">Show switch launcher button</string>
@@ -66,7 +67,11 @@
     <string name="find_app">Find an app</string>
     <string name="loading">Loading...</string>
 
-    <string name="all_apps_title">All apps</string>
+    <string name="all_apps_title">Add an app</string>
+    <string name="all_apps_add_hint">Tap Add to home screen. The app then shows with the clock. The home screen holds 12 icons.</string>
+    <string name="on_home_screen">On the home screen</string>
+    <string name="added_to_home">Added to the home screen.</string>
+    <string name="removed_from_home_done">Removed from the home screen.</string>
     <string name="all_apps_empty">No apps to show here. Go back and open Hidden apps. Those apps are still installed.</string>
     <string name="all_apps_no_match">Nothing matches that search.</string>
 

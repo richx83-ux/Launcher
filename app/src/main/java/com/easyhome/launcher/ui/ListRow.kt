@@ -13,6 +13,7 @@ sealed class ListRow {
         val actionLabel: String,
         val actionDescription: String,
         val section: String,
+        val openLabel: String? = null,
     ) : ListRow()
 }
 

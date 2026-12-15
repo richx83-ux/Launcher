@@ -44,7 +44,7 @@ abstract class AppListActivity : AppCompatActivity() {
         setExtraText(extraButtonLabel())
         binding.extra.setOnClickListener { onExtra() }
         adapter = AppListAdapter(
-            onOpen = { row -> launchExternal(row.entry.launchIntent) },
+            onOpen = { row -> onRowOpen(row) },
             onAction = { row -> onRowAction(row) },
         )
         binding.list.layoutManager = LinearLayoutManager(this)
@@ -117,6 +117,10 @@ abstract class AppListActivity : AppCompatActivity() {
     protected abstract fun loadRows(): List<ListRow>
 
     protected abstract fun emptyMessage(query: String): String
+
+    protected open fun onRowOpen(row: ListRow.App) {
+        launchExternal(row.entry.launchIntent)
+    }
 
     protected abstract fun onRowAction(row: ListRow.App)
 

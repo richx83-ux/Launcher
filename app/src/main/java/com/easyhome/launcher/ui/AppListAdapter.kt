@@ -67,11 +67,16 @@ class AppListAdapter(
                 label = row.entry.label,
                 subtitle = row.subtitle,
                 icon = row.entry.icon,
-                openDescription = context.getString(R.string.open_app_cd, row.entry.label),
+                openDescription = row.openLabel ?: context.getString(R.string.open_app_cd, row.entry.label),
                 actionLabel = row.actionLabel,
                 actionDescription = row.actionDescription,
-                onOpen = row.entry.launchIntent?.let { { onOpen(row) } },
+                onOpen = if (row.openLabel != null || row.entry.launchIntent != null) {
+                    { onOpen(row) }
+                } else {
+                    null
+                },
                 onAction = { onAction(row) },
+                openLabel = row.openLabel,
             )
         }
     }

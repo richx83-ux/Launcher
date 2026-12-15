@@ -113,6 +113,7 @@ class HomeActivity : AppCompatActivity() {
         icons.forEach { cells += HomeCell.Launch(it) }
         if (AdminSession.unlocked) {
             cells += HomeCell.Admin
+            cells += HomeCell.Exit
             if (LauncherOptionsStore(this).showSwitchLauncher()) cells += HomeCell.Switch
         }
         renderCells(cells)
@@ -138,8 +139,12 @@ class HomeActivity : AppCompatActivity() {
                 ).apply { setMargins(margin, margin, margin, margin) }
                 when (cell) {
                     is HomeCell.Launch -> bindLaunch(item, cell.icon)
-                    HomeCell.Admin -> bindAction(item, R.string.admin_icon, R.drawable.ic_admin) {
+                    HomeCell.Admin -> bindAction(item, R.string.admin_settings, R.drawable.ic_admin) {
                         openAdmin()
+                    }
+                    HomeCell.Exit -> bindAction(item, R.string.exit_admin, R.drawable.ic_exit) {
+                        AdminSession.leave()
+                        bindIcons()
                     }
                     HomeCell.Switch -> bindAction(item, R.string.switch_launcher, R.drawable.ic_switch) {
                         launchExternal(PackageActions.homeSettings())
@@ -354,5 +359,6 @@ class HomeActivity : AppCompatActivity() {
 private sealed interface HomeCell {
     data class Launch(val icon: HomeIcon) : HomeCell
     data object Admin : HomeCell
+    data object Exit : HomeCell
     data object Switch : HomeCell
 }
