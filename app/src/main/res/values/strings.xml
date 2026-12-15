@@ -59,6 +59,9 @@
     <string name="exit_admin">Exit admin</string>
     <string name="admin_icon">Admin</string>
     <string name="admin_settings">Admin settings</string>
+    <string name="settings_app">Settings</string>
+    <string name="all_apps_tile">All apps</string>
+    <string name="all_apps_open_hint">Tap Open to start an app.</string>
     <string name="show_switch_launcher">Show switch launcher button</string>
     <string name="show_switch_launcher_note">While admin is unlocked, adds a Switch launcher icon on the home screen. It opens the phone list of home apps.</string>
     <string name="switch_launcher">Switch launcher</string>

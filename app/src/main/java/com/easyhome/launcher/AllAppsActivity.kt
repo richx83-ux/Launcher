@@ -10,22 +10,38 @@ import com.easyhome.launcher.ui.showNotice
 import com.easyhome.launcher.ui.subtitleFor
 
 class AllAppsActivity : AppListActivity() {
-    override fun screenTitle(): Int = R.string.all_apps_title
+    private val openOnly by lazy { intent.getBooleanExtra(EXTRA_OPEN_ONLY, false) }
 
-    override fun screenHeader(): String = getString(R.string.all_apps_add_hint)
+    override fun screenTitle(): Int = if (openOnly) R.string.all_apps_tile else R.string.all_apps_title
+
+    override fun screenHeader(): String = getString(
+        if (openOnly) R.string.all_apps_open_hint else R.string.all_apps_add_hint,
+    )
 
     override fun showSearch(): Boolean = true
 
-    override fun extraButtonLabel(): String = getString(R.string.other_items)
+    override fun extraButtonLabel(): String? = if (openOnly) null else getString(R.string.other_items)
 
     override fun onExtra() {
         startActivity(Intent(this, OtherPackagesActivity::class.java))
     }
 
     override fun loadRows(): List<ListRow> {
+        val hidden = hiddenStore.hidden()
+        if (openOnly) {
+            return catalog.launchableApps(hidden).map { entry ->
+                ListRow.App(
+                    entry = entry,
+                    subtitle = subtitleFor(entry, ListMode.ALL),
+                    openLabel = null,
+                    actionLabel = "",
+                    actionDescription = "",
+                    section = "all",
+                )
+            }
+        }
         val home = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
-        val hidden = hiddenStore.hidden()
         val onHome = pins.displayKeys(home.defaultKeys(hidden)).toSet()
         return catalog.launchableApps(hidden).map { entry ->
             val pinned = home.pinKeyForPackage(entry.packageName) in onHome
@@ -53,6 +69,10 @@ class AllAppsActivity : AppListActivity() {
     }
 
     override fun onRowOpen(row: ListRow.App) {
+        if (openOnly) {
+            super.onRowOpen(row)
+            return
+        }
         val home = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
         val hidden = hiddenStore.hidden()
@@ -72,6 +92,15 @@ class AllAppsActivity : AppListActivity() {
     }
 
     override fun onRowAction(row: ListRow.App) {
+        if (openOnly) return
         startActivity(AppOptionsActivity.intent(this, row.entry.packageName))
+    }
+
+    companion object {
+        private const val EXTRA_OPEN_ONLY = "open_only"
+
+        fun openList(context: android.content.Context): Intent {
+            return Intent(context, AllAppsActivity::class.java).putExtra(EXTRA_OPEN_ONLY, true)
+        }
     }
 }

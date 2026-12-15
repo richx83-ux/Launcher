@@ -27,6 +27,9 @@ object PackageActions {
 
     fun homeSettings(): Intent = Intent(Settings.ACTION_HOME_SETTINGS)
 
+    /** The main Android Settings app, not this launcher’s admin screen. */
+    fun deviceSettings(): Intent = Intent(Settings.ACTION_SETTINGS)
+
     fun isDefaultHome(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && HomeRoles.roleAvailable(context)) {
             return HomeRoles.isHeld(context)

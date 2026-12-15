@@ -109,9 +109,11 @@ class HomeActivity : AppCompatActivity() {
             shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
         }
         orderedKeys = icons.map { it.key }
-        val cells = ArrayList<HomeCell>(icons.size + 2)
+        val cells = ArrayList<HomeCell>(icons.size + 5)
         icons.forEach { cells += HomeCell.Launch(it) }
         if (AdminSession.unlocked) {
+            cells += HomeCell.Settings
+            cells += HomeCell.AllApps
             cells += HomeCell.Admin
             cells += HomeCell.Exit
             if (LauncherOptionsStore(this).showSwitchLauncher()) cells += HomeCell.Switch
@@ -139,6 +141,12 @@ class HomeActivity : AppCompatActivity() {
                 ).apply { setMargins(margin, margin, margin, margin) }
                 when (cell) {
                     is HomeCell.Launch -> bindLaunch(item, cell.icon)
+                    HomeCell.Settings -> bindAction(item, R.string.settings_app, R.drawable.ic_settings) {
+                        launchExternal(PackageActions.deviceSettings())
+                    }
+                    HomeCell.AllApps -> bindAction(item, R.string.all_apps_tile, R.drawable.ic_apps) {
+                        startActivity(AllAppsActivity.openList(this))
+                    }
                     HomeCell.Admin -> bindAction(item, R.string.admin_settings, R.drawable.ic_admin) {
                         openAdmin()
                     }
@@ -358,6 +366,8 @@ class HomeActivity : AppCompatActivity() {
 
 private sealed interface HomeCell {
     data class Launch(val icon: HomeIcon) : HomeCell
+    data object Settings : HomeCell
+    data object AllApps : HomeCell
     data object Admin : HomeCell
     data object Exit : HomeCell
     data object Switch : HomeCell
