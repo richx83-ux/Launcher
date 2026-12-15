@@ -105,10 +105,6 @@ class HomeActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(tick)
         cancelHold()
-        if (wifiRestarting) {
-            handler.removeCallbacks(wifiRefresh)
-            wifiRestarting = false
-        }
         stopWatchingWifi()
         super.onPause()
     }
@@ -370,11 +366,6 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private val wifiRefresh = Runnable {
-        wifiRestarting = false
-        bindWifi()
-    }
-
     private fun watchWifi() {
         bindWifi()
         if (!wifiReceiverOn) {
@@ -450,14 +441,20 @@ class HomeActivity : AppCompatActivity() {
 
     private fun retryWifi() {
         if (wifiRestarting || wifiControl.connected()) return
-        when (wifiControl.enableSilently()) {
-            WifiEnable.Result.ENABLED -> {
-                Toast.makeText(this, R.string.wifi_turning_on, Toast.LENGTH_SHORT).show()
-                wifiRestarting = true
-                binding.wifiStatus.isClickable = false
-                handler.postDelayed(wifiRefresh, 800)
+        if (wifiControl.hasSecureGrant()) {
+            wifiRestarting = true
+            binding.wifiStatus.isClickable = false
+            Toast.makeText(this, R.string.wifi_turning_on, Toast.LENGTH_SHORT).show()
+            wifiControl.cycleRadio {
+                handler.post {
+                    wifiRestarting = false
+                    if (!isDestroyed) bindWifi()
+                }
             }
-            WifiEnable.Result.PANEL -> launchExternal(wifiControl.settingsPanel())
+            return
+        }
+        if (wifiControl.enableSilently() == WifiEnable.Result.PANEL) {
+            launchExternal(wifiControl.settingsPanel())
         }
     }
 

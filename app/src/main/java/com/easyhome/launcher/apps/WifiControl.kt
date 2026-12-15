@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings
+import com.easyhome.launcher.policy.WifiCycle
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
 import java.util.concurrent.TimeUnit
@@ -18,8 +19,9 @@ import java.util.concurrent.TimeUnit
  *
  * When [Manifest.permission.WRITE_SECURE_SETTINGS] is granted, this does not
  * call [WifiManager.setWifiEnabled]. On a Pixel that call opens the Wi-Fi
- * panel by itself. The press writes [Settings.Global.WIFI_ON] and runs
- * `cmd wifi set-wifi-enabled enabled`. The system panel is not used.
+ * panel by itself. The press sets [Settings.Global.WIFI_ON] to 0, runs
+ * `cmd wifi set-wifi-enabled disabled`, waits, then sets WIFI_ON to 1 and
+ * runs `cmd wifi set-wifi-enabled enabled`. The system panel is not used.
  *
  * Without that grant, [WifiManager.setWifiEnabled] is tried, and the panel
  * is only a last resort.
@@ -33,12 +35,29 @@ class WifiControl(context: Context) {
         return WifiLink.connected(radioOn = wifi?.isWifiEnabled == true, joined = joined())
     }
 
+    fun hasSecureGrant(): Boolean = canWriteSecureSettings()
+
+    /**
+     * Turns the radio off, waits, then turns it on. Does not open a panel.
+     * [onFinished] runs on the worker thread.
+     */
+    fun cycleRadio(onFinished: () -> Unit) {
+        Thread {
+            try {
+                val steps = WifiCycle.steps()
+                steps.forEachIndexed { index, step ->
+                    if (index > 0) Thread.sleep(WifiCycle.GAP_MS)
+                    writeWifi(step.setting)
+                    runWifiCommand(step.command)
+                }
+            } finally {
+                onFinished()
+            }
+        }.start()
+    }
+
     fun enableSilently(): WifiEnable.Result {
-        val wrote = writeWifiOn()
-        val secureAllowed = wrote || canWriteSecureSettings()
-        if (secureAllowed) {
-            // setWifiEnabled opens the Pixel Wi-Fi panel, so it is not called.
-            Thread { runWifiCommand() }.start()
+        if (hasSecureGrant()) {
             return WifiEnable.result(secureAllowed = true, radioAccepted = false)
         }
         return WifiEnable.result(secureAllowed = false, radioAccepted = setRadio(true))
@@ -63,19 +82,19 @@ class WifiControl(context: Context) {
             PackageManager.PERMISSION_GRANTED
     }
 
-    private fun writeWifiOn(): Boolean {
+    private fun writeWifi(value: Int): Boolean {
         return try {
-            Settings.Global.putInt(app.contentResolver, Settings.Global.WIFI_ON, 1)
+            Settings.Global.putInt(app.contentResolver, Settings.Global.WIFI_ON, value)
         } catch (e: SecurityException) {
             false
         }
     }
 
     /** Shell helper. It does not open a settings panel. */
-    private fun runWifiCommand(): Boolean {
+    private fun runWifiCommand(state: String): Boolean {
         return try {
             val process = Runtime.getRuntime().exec(
-                arrayOf("cmd", "wifi", "set-wifi-enabled", "enabled"),
+                arrayOf("cmd", "wifi", "set-wifi-enabled", state),
             )
             val finished = process.waitFor(2, TimeUnit.SECONDS)
             if (!finished) process.destroy()
