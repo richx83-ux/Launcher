@@ -68,4 +68,17 @@ class HomePinsTest {
         assertEquals(3, merged.indexOf("whatsapp_chat"))
         assertFalse(merged.contains("pkg:app9"))
     }
+
+    @Test
+    fun chatMigrationDoesNotDropAPinnedContact() {
+        val full = listOf("phone", "contacts", "whatsapp") +
+            (1..8).map { "pkg:app$it" } +
+            listOf("sc:com.whatsapp:doreen")
+        assertEquals(12, full.size)
+        val merged = HomePins.insertWhatsAppChat(full, whatsAppInstalled = true)
+        assertEquals(12, merged.size)
+        assertTrue(merged.contains("whatsapp_chat"))
+        assertTrue(merged.contains("sc:com.whatsapp:doreen"))
+        assertFalse(merged.contains("pkg:app8"))
+    }
 }

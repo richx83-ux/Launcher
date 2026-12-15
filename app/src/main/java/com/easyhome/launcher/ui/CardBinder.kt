@@ -15,6 +15,7 @@ object CardBinder {
         actionDescription: String?,
         onOpen: (() -> Unit)?,
         onAction: (() -> Unit)?,
+        openLabel: String? = null,
     ) {
         card.label.text = label
         if (subtitle.isNullOrBlank()) {
@@ -35,7 +36,8 @@ object CardBinder {
             card.open.setOnClickListener(null)
         } else {
             card.open.visibility = View.VISIBLE
-            card.open.contentDescription = openDescription ?: label
+            if (!openLabel.isNullOrBlank()) card.open.text = openLabel
+            card.open.contentDescription = openDescription ?: openLabel ?: label
             card.open.setOnClickListener { onOpen() }
         }
         if (actionLabel.isNullOrBlank() || onAction == null) {

@@ -22,6 +22,7 @@ import com.easyhome.launcher.apps.HomeIcon
 import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
+import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
 import com.easyhome.launcher.ui.launchExternal
@@ -101,9 +102,10 @@ class HomeActivity : AppCompatActivity() {
         val catalog = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
         val keys = pins.displayKeys(catalog.defaultKeys(hidden), catalog.showWhatsAppChat(hidden))
+        val shortcuts = PinnedShortcutStore(this)
         binding.homeIcons.removeAllViews()
         val icons = keys.mapNotNull { key ->
-            catalog.resolve(key, hidden) { getString(it) }
+            shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
         }
         icons.chunked(2).forEach { rowIcons ->
             val row = LinearLayout(this).apply {
@@ -136,14 +138,17 @@ class HomeActivity : AppCompatActivity() {
     private fun bindIcon(item: ItemHomeIconBinding, icon: HomeIcon) {
         item.label.text = icon.label
         item.root.contentDescription = getString(R.string.open_app_cd, icon.label)
-        val drawable = icon.packageName?.let { iconFor(it) }
+        val drawable = icon.icon ?: icon.packageName?.let { iconFor(it) }
         if (drawable == null) {
             item.icon.isVisible = false
         } else {
             item.icon.isVisible = true
             item.icon.setImageDrawable(drawable)
         }
-        item.root.setOnClickListener { launchExternal(icon.intent) }
+        item.root.setOnClickListener {
+            val shortcuts = PinnedShortcutStore(this)
+            if (!shortcuts.launchShortcut(icon.key)) launchExternal(icon.intent)
+        }
     }
 
     private fun iconFor(packageName: String) = try {

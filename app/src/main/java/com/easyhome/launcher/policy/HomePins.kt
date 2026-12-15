@@ -24,7 +24,10 @@ object HomePins {
         next.add(if (whatsApp >= 0) whatsApp + 1 else 0, LauncherPolicy.SHORTCUT_CHAT)
         val keep = setOf("phone", "contacts", "whatsapp", LauncherPolicy.SHORTCUT_CHAT)
         while (next.size > MAX_HOME_ICONS) {
-            val drop = next.indexOfLast { it !in keep }
+            // Pinned chat contacts (sc:) stay. Drop another icon first.
+            val drop = next.indexOfLast { it !in keep && !PinnedShortcutKeys.isShortcut(it) }
+                .takeIf { it >= 0 }
+                ?: next.indexOfFirst { PinnedShortcutKeys.isShortcut(it) }
             if (drop < 0) break
             next.removeAt(drop)
         }

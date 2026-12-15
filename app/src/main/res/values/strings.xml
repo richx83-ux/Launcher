@@ -50,6 +50,13 @@
     <string name="pin_to_home">Pin to home</string>
     <string name="remove_from_home">Remove from home</string>
     <string name="home_full">The home screen already has 12 apps. Remove one first.</string>
+    <string name="add_to_home">Add to home screen</string>
+    <string name="pin_shortcut_body">This adds a large icon for this chat. Tapping it opens the conversation.</string>
+    <string name="pin_shortcut_full">The home screen already has 12 icons. This chat will be saved. Remove an icon in Admin, then pin it.</string>
+    <string name="saved_shortcuts">Saved shortcuts</string>
+    <string name="saved_shortcut_waiting">Saved. Not on the home screen yet.</string>
+    <string name="forget_shortcut">Remove shortcut</string>
+    <string name="widget_unsupported">Easy Home uses large icons. It cannot place a widget.</string>
     <string name="leave_admin">Leave admin</string>
     <string name="show_switch_launcher">Show switch launcher button</string>
     <string name="show_switch_launcher_note">Puts a Switch launcher button on the home screen. It opens the phone list of home apps so you can switch back.</string>
