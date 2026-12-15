@@ -2,25 +2,19 @@ package com.easyhome.launcher.apps
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
-import android.os.Build
 import android.provider.Settings
 import com.easyhome.launcher.policy.WifiEnable
 import java.util.concurrent.TimeUnit
 
 /**
- * Home Wi-Fi toggle.
+ * Home Wi-Fi toggle. This never opens a settings screen or Wi-Fi panel.
  *
  * When [Manifest.permission.WRITE_SECURE_SETTINGS] is granted, a press writes
  * [Settings.Global.WIFI_ON] and runs `cmd wifi set-wifi-enabled` for the
- * wanted state. [WifiManager.setWifiEnabled] is not used on that path,
- * because on a Pixel that call opens the Wi-Fi panel by itself. If the radio
- * does not match after the wait, the caller opens [settingsPanel].
- *
- * Without the grant, the caller opens the system Wi-Fi panel so the person
- * can flip the radio there.
+ * wanted state. [WifiManager.setWifiEnabled] is not called, because on a
+ * Pixel that call opens the Wi-Fi panel by itself.
  */
 class WifiControl(context: Context) {
     private val app = context.applicationContext
@@ -46,15 +40,6 @@ class WifiControl(context: Context) {
                 onFinished(radioNow)
             }
         }.start()
-    }
-
-    /** System Wi-Fi panel, or the Wi-Fi settings screen on older phones. */
-    fun settingsPanel(): Intent {
-        return if (Build.VERSION.SDK_INT >= 29) {
-            Intent(Settings.Panel.ACTION_WIFI)
-        } else {
-            Intent(Settings.ACTION_WIFI_SETTINGS)
-        }
     }
 
     private fun canWriteSecureSettings(): Boolean {
@@ -83,5 +68,4 @@ class WifiControl(context: Context) {
             false
         }
     }
-
 }

@@ -444,29 +444,24 @@ class HomeActivity : AppCompatActivity() {
         if (wifiRestarting) return
         val wantOn = !wifiControl.radioOn()
         if (!wifiControl.hasSecureGrant()) {
-            launchExternal(wifiControl.settingsPanel())
+            Toast.makeText(this, R.string.wifi_failed, Toast.LENGTH_LONG).show()
             return
         }
         wifiRestarting = true
         binding.wifiStatus.isClickable = false
-        Toast.makeText(
-            this,
-            if (wantOn) R.string.wifi_turning_on else R.string.wifi_turning_off,
-            Toast.LENGTH_SHORT,
-        ).show()
         wifiControl.applySilently(wantOn) { radioNow ->
             handler.post {
                 wifiRestarting = false
                 if (isDestroyed) return@post
                 bindWifi()
-                val followUp = WifiEnable.result(
-                    secureAllowed = true,
-                    wantedOn = wantOn,
-                    radioNow = radioNow,
-                )
-                if (followUp == WifiEnable.Result.PANEL) {
-                    launchExternal(wifiControl.settingsPanel())
+                val message = when (
+                    WifiEnable.result(secureAllowed = true, wantedOn = wantOn, radioNow = radioNow)
+                ) {
+                    WifiEnable.Result.ON -> R.string.wifi_turned_on
+                    WifiEnable.Result.OFF -> R.string.wifi_turned_off
+                    WifiEnable.Result.FAILED -> R.string.wifi_failed
                 }
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
         }
     }
