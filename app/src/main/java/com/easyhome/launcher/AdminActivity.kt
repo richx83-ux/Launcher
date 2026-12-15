@@ -3,10 +3,8 @@ package com.easyhome.launcher
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.widget.Button
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
@@ -62,15 +60,6 @@ class AdminActivity : AppCompatActivity() {
         binding.showSwitchLauncher.setOnCheckedChangeListener { _, checked ->
             options.setShowSwitchLauncher(checked)
         }
-        binding.iconSizeNormal.setOnClickListener {
-            options.setSmallContactIcons(false)
-            bindIconSize(options)
-        }
-        binding.iconSizeSmall.setOnClickListener {
-            options.setSmallContactIcons(true)
-            bindIconSize(options)
-        }
-        bindIconSize(options)
     }
 
     override fun onResume() {
@@ -78,21 +67,6 @@ class AdminActivity : AppCompatActivity() {
         if (!requireAdmin()) return
         bindHomeRole()
         bindPins()
-    }
-
-    private fun bindIconSize(options: LauncherOptionsStore) {
-        val small = options.smallContactIcons()
-        styleSizeChoice(binding.iconSizeNormal, selected = !small)
-        styleSizeChoice(binding.iconSizeSmall, selected = small)
-    }
-
-    private fun styleSizeChoice(button: Button, selected: Boolean) {
-        button.setBackgroundResource(
-            if (selected) R.drawable.bg_button_primary else R.drawable.bg_button_outline,
-        )
-        button.setTextColor(
-            ContextCompat.getColor(this, if (selected) R.color.on_primary else R.color.text_primary),
-        )
     }
 
     private fun bindHomeRole() {

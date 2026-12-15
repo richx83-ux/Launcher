@@ -114,49 +114,6 @@
             android:textSize="@dimen/text_subtitle" />
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/icon_size"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_card"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/icon_size_normal"
-                style="@style/Widget.EasyHome.Button"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:text="@string/icon_size_normal" />
-
-            <Button
-                android:id="@+id/icon_size_small"
-                style="@style/Widget.EasyHome.Button.Outline"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:text="@string/icon_size_small" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/icon_size_note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/icon_size_note"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_subtitle" />
-
-        <TextView
             android:id="@+id/pins_heading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

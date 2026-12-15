@@ -8,14 +8,13 @@
     android:focusable="true"
     android:foreground="?android:attr/selectableItemBackground"
     android:gravity="center_horizontal"
-    android:minHeight="148dp"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="@dimen/home_small_pad">
 
     <ImageView
         android:id="@+id/icon"
-        android:layout_width="@dimen/icon_home"
-        android:layout_height="@dimen/icon_home"
+        android:layout_width="@dimen/icon_home_small"
+        android:layout_height="@dimen/icon_home_small"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter" />
 
@@ -23,12 +22,14 @@
         android:id="@+id/label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
+        android:layout_marginTop="6dp"
+        android:gravity="center_horizontal|top"
         android:importantForAccessibility="no"
+        android:lines="2"
         android:maxLines="2"
+        android:minLines="2"
         android:textAlignment="center"
         android:textColor="@color/text_primary"
-        android:textSize="@dimen/text_card"
+        android:textSize="@dimen/text_home_small"
         android:textStyle="bold" />
 </LinearLayout>

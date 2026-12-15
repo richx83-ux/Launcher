@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
-import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -79,7 +78,7 @@ class HomeActivity : AppCompatActivity() {
             bindAdminBar()
             bindIcons()
         }
-        binding.homeIcons.layoutManager = GridLayoutManager(this, HomeDensity.LARGE_COLUMNS)
+        binding.homeIcons.layoutManager = GridLayoutManager(this, HomeDensity.COLUMNS)
         binding.homeIcons.adapter = homeAdapter
         binding.homeIcons.isNestedScrollingEnabled = false
         ItemTouchHelper(iconDrag).attachToRecyclerView(binding.homeIcons)
@@ -126,46 +125,32 @@ class HomeActivity : AppCompatActivity() {
         val icons = keys.mapNotNull { key ->
             shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
         }
-        homeAdapter.submit(icons, LauncherOptionsStore(this).smallContactIcons())
+        homeAdapter.submit(icons)
     }
 
     private fun bindAdminBar() {
         binding.adminBar.isVisible = AdminSession.unlocked
     }
 
-    private fun bindIcon(item: ItemHomeIconBinding, icon: HomeIcon, small: Boolean) {
+    private val roundIconOutline = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setOval(0, 0, view.width, view.height)
+        }
+    }
+
+    private fun bindIcon(item: ItemHomeIconBinding, icon: HomeIcon) {
         item.label.text = icon.label
         item.root.contentDescription = getString(R.string.open_app_cd, icon.label)
-        if (small) {
-            val iconPx = resources.getDimensionPixelSize(R.dimen.icon_home_small)
-            item.icon.layoutParams = item.icon.layoutParams.apply {
-                width = iconPx
-                height = iconPx
-            }
-            item.icon.scaleType = ImageView.ScaleType.CENTER_CROP
-            item.icon.outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) {
-                    outline.setOval(0, 0, view.width, view.height)
-                }
-            }
-            item.icon.clipToOutline = true
-            item.label.setTextSize(
-                TypedValue.COMPLEX_UNIT_PX,
-                resources.getDimension(R.dimen.text_home_small),
-            )
-            item.label.maxLines = 2
-            val pad = resources.getDimensionPixelSize(R.dimen.home_small_pad)
-            item.root.setPadding(pad, pad, pad, pad)
-            item.root.minimumHeight = 0
-            (item.label.layoutParams as ViewGroup.MarginLayoutParams).topMargin = pad / 2
-        }
-        val drawable = icon.icon ?: icon.packageName?.let { iconFor(it) }
-        if (drawable == null) {
-            item.icon.isVisible = false
+        val roundPhoto = PinnedShortcutKeys.isShortcut(icon.key)
+        item.icon.scaleType = if (roundPhoto) {
+            ImageView.ScaleType.CENTER_CROP
         } else {
-            item.icon.isVisible = true
-            item.icon.setImageDrawable(drawable)
+            ImageView.ScaleType.FIT_CENTER
         }
+        item.icon.outlineProvider = if (roundPhoto) roundIconOutline else ViewOutlineProvider.BACKGROUND
+        item.icon.clipToOutline = roundPhoto
+        item.icon.isVisible = true
+        item.icon.setImageDrawable(icon.icon ?: icon.packageName?.let { iconFor(it) })
         item.root.setOnClickListener {
             val shortcuts = PinnedShortcutStore(this)
             if (!shortcuts.launchShortcut(icon.key)) launchExternal(icon.intent)
@@ -253,6 +238,16 @@ class HomeActivity : AppCompatActivity() {
     ) {
         override fun isLongPressDragEnabled(): Boolean = AdminSession.unlocked
 
+        override fun canDropOver(
+            recyclerView: RecyclerView,
+            current: RecyclerView.ViewHolder,
+            target: RecyclerView.ViewHolder,
+        ): Boolean = AdminSession.unlocked
+
+        override fun getBoundingBoxMargin(): Int {
+            return resources.getDimensionPixelSize(R.dimen.icon_home_small) / 2
+        }
+
         override fun getMovementFlags(
             recyclerView: RecyclerView,
             viewHolder: RecyclerView.ViewHolder,
@@ -301,23 +296,22 @@ class HomeActivity : AppCompatActivity() {
 
     private inner class HomeIconAdapter : RecyclerView.Adapter<HomeIconAdapter.Holder>() {
         private val items = mutableListOf<HomeIcon>()
-        private var smallContacts = false
 
-        fun submit(icons: List<HomeIcon>, small: Boolean) {
+        init {
+            setHasStableIds(true)
+        }
+
+        fun submit(icons: List<HomeIcon>) {
             items.clear()
             items.addAll(icons)
-            smallContacts = small
             notifyDataSetChanged()
         }
 
         fun keys(): List<String> = items.map { it.key }
 
         fun move(from: Int, to: Int) {
-            val order = HomePins.reorder(keys(), from, to)
-            if (order == keys()) return
-            val byKey = items.associateBy { it.key }
-            items.clear()
-            items.addAll(order.mapNotNull { byKey[it] })
+            if (HomePins.reorder(keys(), from, to) == keys()) return
+            items.add(to, items.removeAt(from))
             notifyItemMoved(from, to)
         }
 
@@ -332,11 +326,12 @@ class HomeActivity : AppCompatActivity() {
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
-            val icon = items[position]
-            bindIcon(holder.item, icon, smallContacts && PinnedShortcutKeys.isShortcut(icon.key))
+            bindIcon(holder.item, items[position])
         }
 
         override fun getItemCount(): Int = items.size
+
+        override fun getItemId(position: Int): Long = items[position].key.hashCode().toLong()
 
         inner class Holder(val item: ItemHomeIconBinding) : RecyclerView.ViewHolder(item.root)
     }
