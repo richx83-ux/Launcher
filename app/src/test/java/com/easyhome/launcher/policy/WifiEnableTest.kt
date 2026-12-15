@@ -5,26 +5,42 @@ import org.junit.Test
 
 class WifiEnableTest {
     @Test
-    fun grantNeverOpensThePanel() {
+    fun silentStaysClosedWhenTheRadioMatches() {
+        assertEquals(1, WifiEnable.setting(on = true))
+        assertEquals("enabled", WifiEnable.command(on = true))
+        assertEquals(0, WifiEnable.setting(on = false))
+        assertEquals("disabled", WifiEnable.command(on = false))
         assertEquals(
-            WifiEnable.Result.ENABLED,
-            WifiEnable.result(secureAllowed = true, radioAccepted = false),
+            WifiEnable.Result.SILENT,
+            WifiEnable.result(secureAllowed = true, wantedOn = true, radioNow = true),
+        )
+        assertEquals(
+            WifiEnable.Result.SILENT,
+            WifiEnable.result(secureAllowed = true, wantedOn = false, radioNow = false),
         )
     }
 
     @Test
-    fun radioSuccessDoesNotNeedThePanel() {
-        assertEquals(
-            WifiEnable.Result.ENABLED,
-            WifiEnable.result(secureAllowed = false, radioAccepted = true),
-        )
-    }
-
-    @Test
-    fun panelIsLastWhenTheAppCannotChangeWifi() {
+    fun panelOpensWhenTheSilentChangeDoesNotStick() {
         assertEquals(
             WifiEnable.Result.PANEL,
-            WifiEnable.result(secureAllowed = false, radioAccepted = false),
+            WifiEnable.result(secureAllowed = true, wantedOn = true, radioNow = false),
+        )
+        assertEquals(
+            WifiEnable.Result.PANEL,
+            WifiEnable.result(secureAllowed = true, wantedOn = false, radioNow = true),
+        )
+    }
+
+    @Test
+    fun panelIsTheControlWithoutTheGrant() {
+        assertEquals(
+            WifiEnable.Result.PANEL,
+            WifiEnable.result(secureAllowed = false, wantedOn = true, radioNow = false),
+        )
+        assertEquals(
+            WifiEnable.Result.PANEL,
+            WifiEnable.result(secureAllowed = false, wantedOn = false, radioNow = true),
         )
     }
 }

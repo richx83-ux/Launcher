@@ -4,71 +4,51 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings
-import com.easyhome.launcher.policy.WifiCycle
 import com.easyhome.launcher.policy.WifiEnable
-import com.easyhome.launcher.policy.WifiLink
 import java.util.concurrent.TimeUnit
 
 /**
- * Turns Wi-Fi on with no screen when the phone allows it.
+ * Home Wi-Fi toggle.
  *
- * When [Manifest.permission.WRITE_SECURE_SETTINGS] is granted, this does not
- * call [WifiManager.setWifiEnabled]. On a Pixel that call opens the Wi-Fi
- * panel by itself. The press sets [Settings.Global.WIFI_ON] to 0, runs
- * `cmd wifi set-wifi-enabled disabled`, waits, then sets WIFI_ON to 1 and
- * runs `cmd wifi set-wifi-enabled enabled`. The system panel is not used.
+ * When [Manifest.permission.WRITE_SECURE_SETTINGS] is granted, a press writes
+ * [Settings.Global.WIFI_ON] and runs `cmd wifi set-wifi-enabled` for the
+ * wanted state. [WifiManager.setWifiEnabled] is not used on that path,
+ * because on a Pixel that call opens the Wi-Fi panel by itself. If the radio
+ * does not match after the wait, the caller opens [settingsPanel].
  *
- * Without that grant, [WifiManager.setWifiEnabled] is tried, and the panel
- * is only a last resort.
+ * Without the grant, the caller opens the system Wi-Fi panel so the person
+ * can flip the radio there.
  */
 class WifiControl(context: Context) {
     private val app = context.applicationContext
     private val wifi = app.getSystemService(WifiManager::class.java)
-    private val connectivity = app.getSystemService(ConnectivityManager::class.java)
 
-    fun connected(): Boolean {
-        return WifiLink.connected(radioOn = wifi?.isWifiEnabled == true, joined = joined())
-    }
+    fun radioOn(): Boolean = wifi?.isWifiEnabled == true
 
     fun hasSecureGrant(): Boolean = canWriteSecureSettings()
 
     /**
-     * Turns the radio off, waits, then turns it on. Does not open a panel.
-     * [onFinished] runs on the worker thread.
+     * Sets the radio to [on] with no screen. [onFinished] receives the radio
+     * state after [WifiEnable.SETTLE_MS] and runs on the worker thread.
      */
-    fun cycleRadio(onFinished: () -> Unit) {
+    fun applySilently(on: Boolean, onFinished: (radioNow: Boolean) -> Unit) {
         Thread {
+            var radioNow = radioOn()
             try {
-                val steps = WifiCycle.steps()
-                steps.forEachIndexed { index, step ->
-                    if (index > 0) Thread.sleep(WifiCycle.GAP_MS)
-                    writeWifi(step.setting)
-                    runWifiCommand(step.command)
-                }
+                writeWifi(WifiEnable.setting(on))
+                runWifiCommand(WifiEnable.command(on))
+                Thread.sleep(WifiEnable.SETTLE_MS)
+                radioNow = radioOn()
             } finally {
-                onFinished()
+                onFinished(radioNow)
             }
         }.start()
     }
 
-    fun enableSilently(): WifiEnable.Result {
-        if (hasSecureGrant()) {
-            return WifiEnable.result(secureAllowed = true, radioAccepted = false)
-        }
-        return WifiEnable.result(secureAllowed = false, radioAccepted = setRadio(true))
-    }
-
-    @Suppress("DEPRECATION")
-    fun setRadio(on: Boolean): Boolean {
-        return wifi?.setWifiEnabled(on) == true
-    }
-
-    /** Used only when this app cannot turn Wi-Fi on itself. */
+    /** System Wi-Fi panel, or the Wi-Fi settings screen on older phones. */
     fun settingsPanel(): Intent {
         return if (Build.VERSION.SDK_INT >= 29) {
             Intent(Settings.Panel.ACTION_WIFI)
@@ -104,11 +84,4 @@ class WifiControl(context: Context) {
         }
     }
 
-    private fun joined(): Boolean {
-        val cm = connectivity ?: return false
-        return cm.allNetworks.any { network ->
-            val caps = cm.getNetworkCapabilities(network) ?: return@any false
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-        }
-    }
 }

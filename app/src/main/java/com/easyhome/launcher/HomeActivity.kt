@@ -44,6 +44,7 @@ import com.easyhome.launcher.databinding.ItemHomeIconBinding
 import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.WifiEnable
+import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
@@ -85,7 +86,7 @@ class HomeActivity : AppCompatActivity() {
         )
         binding.clock.setOnTouchListener { _, event -> onClockTouch(event, countTaps = true) }
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
-        binding.wifiStatus.setOnClickListener { retryWifi() }
+        binding.wifiStatus.setOnClickListener { toggleWifi() }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -422,39 +423,51 @@ class HomeActivity : AppCompatActivity() {
 
     private fun bindWifi() {
         if (!::binding.isInitialized || wifiRestarting) return
-        val on = wifiControl.connected()
+        val on = WifiLink.shownOn(wifiControl.radioOn())
+        val ink = ContextCompat.getColor(this, if (on) R.color.on_danger else R.color.text_primary)
         binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
-            ContextCompat.getColor(this, if (on) R.color.wifi_on else R.color.danger),
+            if (on) ink else ContextCompat.getColor(this, R.color.danger),
         )
-        binding.wifiMessage.isVisible = !on
-        binding.wifiStatus.isClickable = !on
+        binding.wifiMessage.isVisible = true
+        binding.wifiMessage.setTextColor(ink)
+        binding.wifiMessage.setText(if (on) R.string.wifi_on else R.string.wifi_off)
+        binding.wifiStatus.isClickable = true
         binding.wifiStatus.contentDescription = getString(
-            if (on) R.string.wifi_connected_cd else R.string.wifi_retry,
+            if (on) R.string.wifi_on_cd else R.string.wifi_off_cd,
         )
-        if (on) {
-            binding.wifiStatus.background = null
-        } else {
-            binding.wifiStatus.setBackgroundResource(R.drawable.bg_banner)
-            binding.wifiMessage.setText(R.string.wifi_retry)
-        }
+        binding.wifiStatus.setBackgroundResource(
+            if (on) R.drawable.bg_wifi_on else R.drawable.bg_banner,
+        )
     }
 
-    private fun retryWifi() {
-        if (wifiRestarting || wifiControl.connected()) return
-        if (wifiControl.hasSecureGrant()) {
-            wifiRestarting = true
-            binding.wifiStatus.isClickable = false
-            Toast.makeText(this, R.string.wifi_turning_on, Toast.LENGTH_SHORT).show()
-            wifiControl.cycleRadio {
-                handler.post {
-                    wifiRestarting = false
-                    if (!isDestroyed) bindWifi()
-                }
-            }
+    private fun toggleWifi() {
+        if (wifiRestarting) return
+        val wantOn = !wifiControl.radioOn()
+        if (!wifiControl.hasSecureGrant()) {
+            launchExternal(wifiControl.settingsPanel())
             return
         }
-        if (wifiControl.enableSilently() == WifiEnable.Result.PANEL) {
-            launchExternal(wifiControl.settingsPanel())
+        wifiRestarting = true
+        binding.wifiStatus.isClickable = false
+        Toast.makeText(
+            this,
+            if (wantOn) R.string.wifi_turning_on else R.string.wifi_turning_off,
+            Toast.LENGTH_SHORT,
+        ).show()
+        wifiControl.applySilently(wantOn) { radioNow ->
+            handler.post {
+                wifiRestarting = false
+                if (isDestroyed) return@post
+                bindWifi()
+                val followUp = WifiEnable.result(
+                    secureAllowed = true,
+                    wantedOn = wantOn,
+                    radioNow = radioNow,
+                )
+                if (followUp == WifiEnable.Result.PANEL) {
+                    launchExternal(wifiControl.settingsPanel())
+                }
+            }
         }
     }
 
