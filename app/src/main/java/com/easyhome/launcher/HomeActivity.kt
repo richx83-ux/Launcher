@@ -1,12 +1,20 @@
 package com.easyhome.launcher
 
+import android.content.BroadcastReceiver
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Outline
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.format.DateFormat
 import android.view.DragEvent
 import android.view.MotionEvent
@@ -19,6 +27,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
@@ -28,8 +37,10 @@ import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
+import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
+import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
@@ -41,7 +52,13 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
     private var orderedKeys: List<String> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
+    private val wifiControl by lazy { WifiControl(this) }
     private var holdArmed = false
+    private var tapCount = 0
+    private var lastTapUptime = 0L
+    private var wifiRestarting = false
+    private var wifiReceiverOn = false
+    private var wifiCallback: ConnectivityManager.NetworkCallback? = null
     private val tick = Runnable {
         bindClock()
         scheduleTick()
@@ -64,9 +81,9 @@ class HomeActivity : AppCompatActivity() {
                 }
             },
         )
-        val hold = View.OnTouchListener { _, event -> onClockTouch(event) }
-        binding.clock.setOnTouchListener(hold)
-        binding.dayDate.setOnTouchListener(hold)
+        binding.clock.setOnTouchListener { _, event -> onClockTouch(event, countTaps = true) }
+        binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
+        binding.wifiStatus.setOnClickListener { retryWifi() }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -80,11 +97,18 @@ class HomeActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         scheduleTick()
         bindIcons()
+        watchWifi()
     }
 
     override fun onPause() {
         handler.removeCallbacks(tick)
         cancelHold()
+        if (wifiRestarting) {
+            handler.removeCallbacks(wifiOnAgain)
+            wifiControl.setRadio(true)
+            wifiRestarting = false
+        }
+        stopWatchingWifi()
         super.onPause()
     }
 
@@ -295,22 +319,36 @@ class HomeActivity : AppCompatActivity() {
         null
     }
 
-    private fun onClockTouch(event: MotionEvent): Boolean {
+    private fun onClockTouch(event: MotionEvent, countTaps: Boolean): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 holdArmed = true
-                showHoldHint(true)
+                handler.postDelayed(revealHoldHint, 400)
                 handler.postDelayed(holdUnlock, AdminSession.HOLD_MS)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val releasedEarly = holdArmed && event.actionMasked == MotionEvent.ACTION_UP
-                val wasUnlocked = AdminSession.unlocked
+                val quick = holdArmed && event.actionMasked == MotionEvent.ACTION_UP
+                val unlocked = AdminSession.unlocked
                 cancelHold()
-                if (releasedEarly && wasUnlocked) openAdmin()
+                if (!quick) return true
+                if (unlocked) {
+                    openAdmin()
+                    return true
+                }
+                if (!countTaps) return true
+                val now = SystemClock.uptimeMillis()
+                tapCount = ClockAdminGesture.nextCount(tapCount, now - lastTapUptime)
+                lastTapUptime = now
+                if (ClockAdminGesture.ready(tapCount)) {
+                    tapCount = 0
+                    promptForAdmin()
+                }
             }
         }
         return true
     }
+
+    private val revealHoldHint = Runnable { showHoldHint(true) }
 
     private fun showHoldHint(show: Boolean) {
         if (!::binding.isInitialized) return
@@ -319,9 +357,107 @@ class HomeActivity : AppCompatActivity() {
 
     private fun cancelHold() {
         handler.removeCallbacks(holdUnlock)
+        handler.removeCallbacks(revealHoldHint)
         val wasArmed = holdArmed
         holdArmed = false
         if (wasArmed) showHoldHint(false)
+    }
+
+    private val wifiReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            bindWifi()
+        }
+    }
+
+    private val wifiOnAgain = Runnable {
+        val turnedOn = wifiControl.setRadio(true)
+        wifiRestarting = false
+        bindWifi()
+        if (!turnedOn && !wifiControl.connected()) {
+            launchExternal(wifiControl.settingsPanel())
+        }
+    }
+
+    private fun watchWifi() {
+        bindWifi()
+        if (!wifiReceiverOn) {
+            val filter = IntentFilter().apply {
+                addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
+                addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
+            }
+            ContextCompat.registerReceiver(
+                this,
+                wifiReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            wifiReceiverOn = true
+        }
+        if (wifiCallback == null) {
+            val cm = getSystemService(ConnectivityManager::class.java) ?: return
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = postWifi()
+                override fun onLost(network: Network) = postWifi()
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = postWifi()
+            }
+            try {
+                cm.registerDefaultNetworkCallback(callback)
+                wifiCallback = callback
+            } catch (e: RuntimeException) {
+                // This phone has no network callback.
+            }
+        }
+    }
+
+    private fun stopWatchingWifi() {
+        if (wifiReceiverOn) {
+            try {
+                unregisterReceiver(wifiReceiver)
+            } catch (e: IllegalArgumentException) {
+                // Already removed.
+            }
+            wifiReceiverOn = false
+        }
+        val callback = wifiCallback ?: return
+        wifiCallback = null
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        try {
+            cm.unregisterNetworkCallback(callback)
+        } catch (e: RuntimeException) {
+            // Already removed.
+        }
+    }
+
+    private fun postWifi() {
+        handler.post { if (!isDestroyed) bindWifi() }
+    }
+
+    private fun bindWifi() {
+        if (!::binding.isInitialized || wifiRestarting) return
+        val on = wifiControl.connected()
+        binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (on) R.color.wifi_on else R.color.danger),
+        )
+        binding.wifiMessage.isVisible = !on
+        binding.wifiStatus.isClickable = !on
+        binding.wifiStatus.contentDescription = getString(
+            if (on) R.string.wifi_connected_cd else R.string.wifi_retry,
+        )
+        if (on) {
+            binding.wifiStatus.background = null
+        } else {
+            binding.wifiStatus.setBackgroundResource(R.drawable.bg_banner)
+            binding.wifiMessage.setText(R.string.wifi_retry)
+        }
+    }
+
+    private fun retryWifi() {
+        if (wifiRestarting || wifiControl.connected()) return
+        wifiRestarting = true
+        binding.wifiMessage.setText(R.string.wifi_retrying)
+        binding.wifiStatus.isClickable = false
+        wifiControl.setRadio(false)
+        handler.postDelayed(wifiOnAgain, 800)
     }
 
     private fun promptForAdmin() {

@@ -37,6 +37,9 @@
     <string name="whatsapp_shortcuts_missing">WhatsApp is installed, but this phone did not accept extra buttons for the WhatsApp camera or status.</string>
 
     <string name="settings_holding">Keep holding...</string>
+    <string name="wifi_connected_cd">Wi-Fi connected</string>
+    <string name="wifi_retry">Phone may not work, press here to retry</string>
+    <string name="wifi_retrying">Turning Wi-Fi off, then on...</string>
     <string name="pin_title">Admin</string>
     <string name="pin_body">Enter the code to change apps.</string>
     <string name="pin_hint">Code</string>
