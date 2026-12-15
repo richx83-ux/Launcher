@@ -43,6 +43,17 @@ class HomePinsTest {
     }
 
     @Test
+    fun reorderMovesAContactShortcutAndKeepsTheOthers() {
+        val keys = listOf("phone", "whatsapp", "sc:com.whatsapp:doreen", "camera")
+        assertEquals(
+            listOf("phone", "sc:com.whatsapp:doreen", "whatsapp", "camera"),
+            HomePins.reorder(keys, from = 2, to = 1),
+        )
+        assertEquals(keys, HomePins.reorder(keys, from = 1, to = 1))
+        assertEquals(keys, HomePins.reorder(keys, from = -1, to = 0))
+    }
+
+    @Test
     fun savedGenericChatTileIsDroppedAndContactShortcutsStay() {
         val saved = listOf(
             "phone",

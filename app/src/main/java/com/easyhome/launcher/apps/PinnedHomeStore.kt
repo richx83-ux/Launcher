@@ -42,6 +42,11 @@ class PinnedHomeStore(context: Context) {
         save(HomePins.unpin(displayKeys(defaults), key))
     }
 
+    /** Writes the home order after an admin drag, including contact shortcuts. */
+    fun saveOrder(keys: List<String>) {
+        save(keys)
+    }
+
     private fun save(keys: List<String>) {
         val cleaned = keys.filterNot { it == HomePins.REMOVED_GENERIC_CHAT }
         prefs.edit()

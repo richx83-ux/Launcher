@@ -56,6 +56,8 @@
     <string name="forget_shortcut">Remove shortcut</string>
     <string name="widget_unsupported">Easy Home uses large icons. It cannot place a widget.</string>
     <string name="leave_admin">Leave admin</string>
+    <string name="admin_reorder_hint">Admin. Hold an icon and drag it to move it.</string>
+    <string name="admin_settings">Admin settings</string>
     <string name="show_switch_launcher">Show switch launcher button</string>
     <string name="show_switch_launcher_note">Puts a Switch launcher button on the home screen. It opens the phone list of home apps so you can switch back.</string>
     <string name="icon_size">Icon size</string>

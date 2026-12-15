@@ -6,13 +6,13 @@ The everyday home screen is a large clock (the time, then one line such as Tuesd
 
 ## End user and admin
 
-**End user.** The home screen only. Pressing Back stays there.
+**End user.** The home screen only. Pressing Back stays there. Icons cannot be dragged.
 
-**Admin.** Press and hold the large time for 5 seconds, then enter **1234**. Until you tap **Leave admin** (or the app process ends), a tap on the time opens admin again. Admin can set Easy Home as the home app, pin or remove home icons (12 at most), hide apps, open uninstall or the system App info screen, and turn on **Show switch launcher button**. Hiding does not delete an app. The switch-launcher button stays off until that setting is on.
+**Admin.** Press and hold the large time for 5 seconds, then enter **1234**. The home screen then shows an **Admin** bar. Hold an icon and drag it, including a contact shortcut. That order is saved. **Leave admin** hides the bar and turns dragging off. Until you leave (or the app process ends), **Admin settings** or a tap on the time opens the rest of admin. Admin can set Easy Home as the home app, pin or remove home icons (12 at most), hide apps, open uninstall or the system App info screen, and turn on **Show switch launcher button**. Hiding does not delete an app. The switch-launcher button stays off until that setting is on.
 
 ## Screens
 
-- **Home.** Centered time, then one line with the weekday, the date, and the month, then large icons. Hold the time for 5 seconds to open admin. **Switch launcher** is hidden unless admin has turned it on.
+- **Home.** Centered time, then one line with the weekday, the date, and the month, then large icons. Hold the time for 5 seconds, then enter the admin number. The Admin bar and icon dragging appear only after that. **Switch launcher** is hidden unless admin has turned it on.
 - **Admin.** Set as home, **Show switch launcher button**, **Icon size** (Normal or Small), the current home icons with **Remove from home**, saved chat shortcuts that did not fit, All apps, Hidden apps, and Other installed items.
 - **All apps.** Every launchable app that is not hidden, with search. Each row can be opened or changed. Admin only.
 - **Other installed items.** Packages that do not have a home-screen icon. Items you added are listed first. System packages stay behind **Show system items**. Admin only.

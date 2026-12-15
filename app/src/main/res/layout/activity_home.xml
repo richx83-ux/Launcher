@@ -60,11 +60,48 @@
             android:visibility="gone" />
 
         <LinearLayout
+            android:id="@+id/admin_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_banner"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/admin_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/admin_reorder_hint"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_card"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/admin_open"
+                style="@style/Widget.EasyHome.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/admin_settings" />
+
+            <Button
+                android:id="@+id/admin_leave"
+                style="@style/Widget.EasyHome.Button.Outline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/leave_admin" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/home_icons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:orientation="vertical" />
+            android:layout_marginTop="16dp"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never" />
 
         <Button
             android:id="@+id/switch_launcher"

@@ -31,4 +31,12 @@ object HomePins {
     fun canAdd(current: List<String>, key: String): Boolean {
         return key in current || current.size < MAX_HOME_ICONS
     }
+
+    /** Moves the icon at [from] to [to]. Other icons keep their relative order. */
+    fun reorder(keys: List<String>, from: Int, to: Int): List<String> {
+        if (from !in keys.indices || to !in keys.indices || from == to) return keys
+        val next = keys.toMutableList()
+        next.add(to, next.removeAt(from))
+        return next
+    }
 }
