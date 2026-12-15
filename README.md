@@ -1,14 +1,23 @@
 # Easy Home
 
-Easy Home is an Android home-screen launcher for older adults. Icons, type, and buttons are large. The colors are high contrast. The home screen keeps the everyday apps in front: Phone, Contacts, WhatsApp, Camera, and Photos.
+Easy Home is an Android home-screen launcher for older adults. Icons and type are large. The colors are high contrast.
+
+The everyday home screen is a large clock (time, then the day, then the date) and large icons. There are no Open or Options buttons on that screen. Tapping an icon opens the app. The home page shows up to 12 icons: Phone, Contacts, WhatsApp (plus shortcuts when the phone accepts them), Camera, Photos, and a few more such as Messages, Calendar, and Clock when they are installed and not hidden.
+
+## End user and admin
+
+**End user.** The home screen only. Pressing Back stays there.
+
+**Admin.** Press and hold **Settings** at the bottom of the home screen for 5 seconds, then enter **1234**. Until you tap **Leave admin** (or the app process ends), a tap on **Settings** opens admin again. Admin can set Easy Home as the home app, pin or remove home icons (12 at most), hide apps, and open uninstall or the system App info screen. Hiding does not delete an app.
 
 ## Screens
 
-- **Home.** Clock, the five main apps, WhatsApp shortcuts when this phone accepts them, All apps, and Hidden apps. If Easy Home is not the default home app, the screen offers a way to set it.
-- **All apps.** Every launchable app that is not hidden, with search. Each row can be opened or changed.
-- **Other installed items.** Packages that do not have a home-screen icon. Items you added are listed first. System packages stay behind **Show system items**.
-- **App options.** Open, hide, phone settings, and uninstall when Android allows it.
-- **Hidden apps.** Apps you hid. They are still installed. **Show again** puts them back. Nothing on this screen was deleted.
+- **Home.** Centered time, day, and date, then large icons. **Settings** is only the hold target for admin.
+- **Admin.** Set as home, the current home icons with **Remove from home**, All apps, Hidden apps, and Other installed items.
+- **All apps.** Every launchable app that is not hidden, with search. Each row can be opened or changed. Admin only.
+- **Other installed items.** Packages that do not have a home-screen icon. Items you added are listed first. System packages stay behind **Show system items**. Admin only.
+- **App options.** Open, pin or remove from home, hide, phone settings, and uninstall when Android allows it. Admin only.
+- **Hidden apps.** Apps you hid. They are still installed. **Show again** puts them back. Nothing on this screen was deleted. Admin only.
 
 ## Build
 
@@ -25,8 +34,8 @@ The debug APK is `app/build/outputs/apk/debug/app-debug.apk`.
 
 1. Install the APK: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 2. Open **Easy Home** from the current launcher, or press Home if Android asks which home app to use.
-3. Tap **Set as home screen** and confirm. On Android 10 and later this is the system Home-role dialog. On older versions, or if that dialog is not available, tap **Open home settings** and choose Easy Home.
-4. You can also set it under the phone settings: **Apps → Default apps → Home app → Easy Home**. The exact labels vary by phone.
+3. Set the default home app under phone settings: **Apps → Default apps → Home app → Easy Home**. The exact labels vary by phone.
+4. Or hold **Settings** on the Easy Home screen for 5 seconds, enter **1234**, then tap **Set as home screen**. On Android 10 and later that is the system Home-role dialog. If it is missing, tap **Open home settings**.
 
 Pressing Home should then open Easy Home. Pressing Back on the home screen does nothing, so it does not drop you into another launcher.
 

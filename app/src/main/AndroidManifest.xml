@@ -59,6 +59,21 @@
         <package android:name="com.google.android.apps.photos" />
         <package android:name="com.sec.android.gallery3d" />
         <package android:name="com.android.gallery3d" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MESSAGING" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_CALENDAR" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.google.android.calendar" />
+        <package android:name="com.google.android.deskclock" />
+        <package android:name="com.android.deskclock" />
     </queries>
 
     <application
@@ -87,6 +102,9 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".AdminActivity"
+            android:exported="false" />
         <activity
             android:name=".AllAppsActivity"
             android:exported="false"

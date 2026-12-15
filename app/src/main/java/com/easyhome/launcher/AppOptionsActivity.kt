@@ -9,11 +9,15 @@ import androidx.core.view.isVisible
 import com.easyhome.launcher.apps.AppCatalog
 import com.easyhome.launcher.apps.AppEntry
 import com.easyhome.launcher.apps.HiddenAppsStore
+import com.easyhome.launcher.apps.HomeCatalog
 import com.easyhome.launcher.apps.PackageActions
+import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.databinding.ActivityOptionsBinding
 import com.easyhome.launcher.policy.LauncherPolicy
 import com.easyhome.launcher.policy.RemovalKind
 import com.easyhome.launcher.ui.launchExternal
+import com.easyhome.launcher.ui.requireAdmin
+import com.easyhome.launcher.ui.showNotice
 
 class AppOptionsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityOptionsBinding
@@ -23,6 +27,7 @@ class AppOptionsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!requireAdmin()) return
         val target = intent.getStringExtra(EXTRA_PACKAGE)
         if (target.isNullOrBlank()) {
             finish()
@@ -41,6 +46,7 @@ class AppOptionsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!requireAdmin()) return
         if (targetPackage.isBlank()) return
         bind(catalog.find(targetPackage))
     }
@@ -53,6 +59,7 @@ class AppOptionsActivity : AppCompatActivity() {
             binding.explanation.isVisible = false
             binding.hideNote.isVisible = false
             binding.open.isVisible = false
+            binding.pin.isVisible = false
             binding.hide.isVisible = false
             binding.settings.isVisible = false
             binding.uninstall.isVisible = false
@@ -76,6 +83,8 @@ class AppOptionsActivity : AppCompatActivity() {
         binding.open.isVisible = launch != null
         binding.open.contentDescription = getString(R.string.open_app_cd, entry.label)
         binding.open.setOnClickListener { launchExternal(launch) }
+
+        bindPin(entry, launch != null)
 
         binding.hide.isVisible = true
         binding.hide.setText(if (hidden) R.string.show_on_home else R.string.hide)
@@ -106,6 +115,26 @@ class AppOptionsActivity : AppCompatActivity() {
             binding.uninstall.setOnClickListener {
                 launchExternal(PackageActions.uninstall(entry.packageName))
             }
+        }
+    }
+
+    private fun bindPin(entry: AppEntry, canLaunch: Boolean) {
+        binding.pin.isVisible = canLaunch
+        if (!canLaunch) return
+        val home = HomeCatalog(packageManager)
+        val pins = PinnedHomeStore(this)
+        val defaults = home.defaultKeys(hiddenStore.hidden())
+        val key = home.pinKeyForPackage(entry.packageName)
+        val onHome = key in pins.displayKeys(defaults)
+        binding.pin.setText(if (onHome) R.string.remove_from_home else R.string.pin_to_home)
+        binding.pin.setOnClickListener {
+            if (onHome) {
+                pins.unpin(key, defaults)
+            } else if (!pins.pin(key, defaults)) {
+                showNotice(getString(R.string.home_full))
+                return@setOnClickListener
+            }
+            bind(entry)
         }
     }
 

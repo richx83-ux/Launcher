@@ -4,9 +4,11 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import com.easyhome.launcher.R
+import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.LauncherPolicy
 
 data class HomeTile(
@@ -16,11 +18,69 @@ data class HomeTile(
     val packageName: String?,
 )
 
+data class HomeIcon(
+    val key: String,
+    val label: String,
+    val intent: Intent,
+    val packageName: String?,
+)
+
 /**
  * Home rows for Phone, Contacts, WhatsApp, Camera, and Photos, plus WhatsApp
  * shortcuts that are included only when PackageManager can resolve them.
  */
 class HomeCatalog(private val pm: PackageManager) {
+
+    /**
+     * Built-in home icons that actually open on this phone, in display order.
+     * Hidden packages are left out. The list stops at [HomePins.MAX_HOME_ICONS].
+     */
+    fun defaultKeys(hidden: Set<String>): List<String> {
+        val keys = mutableListOf<String>()
+        fun add(id: String, source: Intent?) {
+            if (availableId(id, source, hidden) != null) keys += id
+        }
+        add("phone", phoneIntent())
+        add("contacts", contactsIntent())
+        add("whatsapp", whatsAppLaunch())
+        whatsAppShortcuts(hidden).forEach { keys += it.id }
+        add("camera", cameraIntent())
+        add("gallery", galleryIntent())
+        add("messages", messagesIntent())
+        add("calendar", calendarIntent())
+        add("clock", clockIntent())
+        return keys.distinct().take(HomePins.MAX_HOME_ICONS)
+    }
+
+    fun resolve(key: String, hidden: Set<String>, labelOf: (Int) -> String): HomeIcon? {
+        if (key.startsWith(PKG_PREFIX)) {
+            val pkg = key.removePrefix(PKG_PREFIX)
+            if (!LauncherPolicy.isListed(pkg, hidden)) return null
+            val launch = pm.getLaunchIntentForPackage(pkg)?.let { pm.prepareLaunch(it) } ?: return null
+            val info = pm.application(pkg) ?: return null
+            val label = try {
+                info.loadLabel(pm).toString().ifBlank { pkg }
+            } catch (e: RuntimeException) {
+                pkg
+            }
+            return HomeIcon(key, label, launch, pkg)
+        }
+        val source = sourceFor(key) ?: return null
+        val launch = source.second?.let { pm.prepareLaunch(it) } ?: return null
+        val pkg = launch.component?.packageName
+        if (pkg != null && !LauncherPolicy.isListed(pkg, hidden)) return null
+        return HomeIcon(key, labelOf(source.first), launch, pkg)
+    }
+
+    /** Core tiles share a key with the app that opens them, so they are not pinned twice. */
+    fun pinKeyForPackage(pkg: String): String {
+        for (id in CORE_IDS) {
+            val source = sourceFor(id) ?: continue
+            val launch = source.second?.let { pm.prepareLaunch(it) } ?: continue
+            if (launch.component?.packageName == pkg) return id
+        }
+        return PKG_PREFIX + pkg
+    }
 
     fun tiles(hidden: Set<String>): List<HomeTile> {
         return listOfNotNull(
@@ -124,6 +184,64 @@ class HomeCatalog(private val pm: PackageManager) {
         return pm.getLaunchIntentForPackage(pkg)
     }
 
+    private fun messagesIntent(): Intent {
+        val category = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
+        if (pm.resolve(category) != null) return category
+        return knownLaunch(
+            "com.google.android.apps.messaging",
+            "com.android.mms",
+            "com.samsung.android.messaging",
+        ) ?: category
+    }
+
+    private fun calendarIntent(): Intent {
+        val category = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+        if (pm.resolve(category) != null) return category
+        return knownLaunch(
+            "com.google.android.calendar",
+            "com.android.calendar",
+            "com.samsung.android.calendar",
+        ) ?: category
+    }
+
+    private fun clockIntent(): Intent {
+        val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        if (pm.resolve(alarms) != null) return alarms
+        return knownLaunch(
+            "com.google.android.deskclock",
+            "com.android.deskclock",
+            "com.sec.android.app.clockpackage",
+        ) ?: alarms
+    }
+
+    private fun availableId(id: String, source: Intent?, hidden: Set<String>): String? {
+        val launch = source?.let { pm.prepareLaunch(it) } ?: return null
+        val pkg = launch.component?.packageName
+        if (pkg != null && !LauncherPolicy.isListed(pkg, hidden)) return null
+        return id
+    }
+
+    private fun sourceFor(key: String): Pair<Int, Intent?>? {
+        return when (key) {
+            "phone" -> R.string.tile_phone to phoneIntent()
+            "contacts" -> R.string.tile_contacts to contactsIntent()
+            "whatsapp" -> R.string.tile_whatsapp to whatsAppLaunch()
+            "camera" -> R.string.tile_camera to cameraIntent()
+            "gallery" -> R.string.tile_gallery to galleryIntent()
+            "messages" -> R.string.tile_messages to messagesIntent()
+            "calendar" -> R.string.tile_calendar to calendarIntent()
+            "clock" -> R.string.tile_clock to clockIntent()
+            LauncherPolicy.SHORTCUT_CHAT,
+            LauncherPolicy.SHORTCUT_CAMERA,
+            LauncherPolicy.SHORTCUT_STATUS,
+            -> {
+                val shortcut = whatsAppShortcuts(emptySet()).firstOrNull { it.id == key } ?: return null
+                shortcut.labelRes to shortcut.intent
+            }
+            else -> null
+        }
+    }
+
     private fun knownLaunch(vararg packages: String): Intent? {
         return packages.firstNotNullOfOrNull { pm.getLaunchIntentForPackage(it) }
     }
@@ -175,5 +293,16 @@ class HomeCatalog(private val pm: PackageManager) {
     private companion object {
         const val WHATSAPP = "com.whatsapp"
         const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
+        const val PKG_PREFIX = "pkg:"
+        val CORE_IDS = listOf(
+            "phone",
+            "contacts",
+            "whatsapp",
+            "camera",
+            "gallery",
+            "messages",
+            "calendar",
+            "clock",
+        )
     }
 }

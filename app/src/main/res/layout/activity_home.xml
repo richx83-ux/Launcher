@@ -19,127 +19,53 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
+            android:gravity="center"
             android:maxLines="1"
+            android:textAlignment="center"
             android:textColor="@color/text_primary"
             android:textSize="@dimen/text_clock"
             android:textStyle="bold"
             app:autoSizeMaxTextSize="@dimen/text_clock"
-            app:autoSizeMinTextSize="28sp"
+            app:autoSizeMinTextSize="32sp"
             app:autoSizeStepGranularity="2sp"
             app:autoSizeTextType="uniform" />
+
+        <TextView
+            android:id="@+id/day"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textAlignment="center"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_day"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:textAlignment="center"
             android:textColor="@color/text_primary"
             android:textSize="@dimen/text_date" />
 
-        <TextView
-            android:id="@+id/home_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/is_home"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_body"
-            android:visibility="gone" />
-
         <LinearLayout
-            android:id="@+id/home_banner"
+            android:id="@+id/home_icons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_banner"
-            android:orientation="vertical"
-            android:padding="16dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/set_home_title"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_card"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/set_home_body"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_body" />
-
-            <Button
-                android:id="@+id/set_home"
-                style="@style/Widget.EasyHome.Button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/set_home_button" />
-
-            <Button
-                android:id="@+id/open_home_settings"
-                style="@style/Widget.EasyHome.Button.Outline"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/open_home_settings" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/home_actions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="24dp"
             android:orientation="vertical" />
 
-        <TextView
-            android:id="@+id/shortcut_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/whatsapp_shortcuts"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_card"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/shortcut_note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/whatsapp_shortcuts_missing"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_subtitle"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/shortcuts"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical"
-            android:visibility="gone" />
-
         <Button
-            android:id="@+id/all_apps"
-            style="@style/Widget.EasyHome.Button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/all_apps" />
-
-        <Button
-            android:id="@+id/hidden_apps"
+            android:id="@+id/settings"
             style="@style/Widget.EasyHome.Button.Outline"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="28dp"
             android:layout_marginBottom="12dp"
-            android:text="@string/hidden_apps" />
+            android:contentDescription="@string/settings_cd"
+            android:text="@string/settings_hold" />
     </LinearLayout>
 </ScrollView>

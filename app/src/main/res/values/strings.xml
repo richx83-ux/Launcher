@@ -7,6 +7,9 @@
     <string name="tile_whatsapp">WhatsApp</string>
     <string name="tile_camera">Camera</string>
     <string name="tile_gallery">Photos</string>
+    <string name="tile_messages">Messages</string>
+    <string name="tile_calendar">Calendar</string>
+    <string name="tile_clock">Clock</string>
     <string name="shortcut_whatsapp_chat">Message someone</string>
     <string name="shortcut_whatsapp_camera">WhatsApp camera</string>
     <string name="shortcut_whatsapp_status">Status</string>
@@ -33,6 +36,22 @@
     <string name="is_home">This is your home screen.</string>
     <string name="whatsapp_shortcuts">WhatsApp shortcuts</string>
     <string name="whatsapp_shortcuts_missing">WhatsApp is installed, but this phone did not accept extra buttons for a chat, the WhatsApp camera, or status.</string>
+
+    <string name="settings_hold">Settings</string>
+    <string name="settings_holding">Keep holding...</string>
+    <string name="settings_cd">Settings. Press and hold for 5 seconds.</string>
+    <string name="pin_title">Admin number</string>
+    <string name="pin_body">Enter the admin number to change apps.</string>
+    <string name="pin_hint">Number</string>
+    <string name="pin_continue">Continue</string>
+    <string name="pin_wrong">That number is not right.</string>
+    <string name="admin_title">Admin</string>
+    <string name="admin_intro">These controls are for setup. The home screen stays a clock and large icons.</string>
+    <string name="admin_home_heading">On the home screen</string>
+    <string name="pin_to_home">Pin to home</string>
+    <string name="remove_from_home">Remove from home</string>
+    <string name="home_full">The home screen already has 12 apps. Remove one first.</string>
+    <string name="leave_admin">Leave admin</string>
 
     <string name="back">Back</string>
     <string name="find_app">Find an app</string>

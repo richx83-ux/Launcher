@@ -28,6 +28,7 @@ abstract class AppListActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!requireAdmin()) return
         binding = ActivityListBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.root.requestFocus()
@@ -57,6 +58,7 @@ abstract class AppListActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!requireAdmin()) return
         reload()
     }
 

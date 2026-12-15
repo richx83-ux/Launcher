@@ -2,38 +2,41 @@ package com.easyhome.launcher
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateFormat
+import android.view.MotionEvent
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
-import com.easyhome.launcher.apps.HomeTile
-import com.easyhome.launcher.apps.PackageActions
+import com.easyhome.launcher.apps.HomeIcon
+import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.databinding.ActivityHomeBinding
-import com.easyhome.launcher.databinding.ItemAppCardBinding
-import com.easyhome.launcher.policy.LauncherPolicy
-import com.easyhome.launcher.ui.CardBinder
+import com.easyhome.launcher.databinding.ItemHomeIconBinding
 import com.easyhome.launcher.ui.launchExternal
-import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
 class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
     private val handler = Handler(Looper.getMainLooper())
+    private var holdArmed = false
     private val tick = Runnable {
         bindClock()
         scheduleTick()
     }
-    private val roleRequest = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) {
-        bindHomeRole()
+    private val holdUnlock = Runnable {
+        holdArmed = false
+        binding.settings.setText(R.string.settings_hold)
+        promptForAdmin()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,19 +51,7 @@ class HomeActivity : AppCompatActivity() {
                 }
             },
         )
-        if (Build.VERSION.SDK_INT >= 28) {
-            binding.shortcutTitle.isAccessibilityHeading = true
-        }
-        binding.setHome.setOnClickListener { requestRole() }
-        binding.openHomeSettings.setOnClickListener {
-            launchExternal(PackageActions.homeSettings())
-        }
-        binding.allApps.setOnClickListener {
-            startActivity(Intent(this, AllAppsActivity::class.java))
-        }
-        binding.hiddenApps.setOnClickListener {
-            startActivity(Intent(this, HiddenAppsActivity::class.java))
-        }
+        binding.settings.setOnTouchListener { _, event -> onSettingsTouch(event) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -73,12 +64,12 @@ class HomeActivity : AppCompatActivity() {
         bindClock()
         handler.removeCallbacks(tick)
         scheduleTick()
-        bindHomeRole()
-        bindTiles()
+        bindIcons()
     }
 
     override fun onPause() {
         handler.removeCallbacks(tick)
+        cancelHold()
         super.onPause()
     }
 
@@ -89,83 +80,130 @@ class HomeActivity : AppCompatActivity() {
 
     private fun bindClock() {
         val now = Date()
-        binding.clock.text = DateFormat.getTimeInstance(DateFormat.SHORT).format(now)
-        binding.date.text = DateFormat.getDateInstance(DateFormat.FULL).format(now)
+        val datePattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMMMy")
+        binding.clock.text = DateFormat.getTimeFormat(this).format(now)
+        binding.day.text = DateFormat.format("EEEE", now)
+        binding.date.text = DateFormat.format(datePattern, now)
     }
 
-    private fun bindHomeRole() {
-        val isDefault = PackageActions.isDefaultHome(this)
-        binding.homeStatus.isVisible = isDefault
-        binding.homeBanner.isVisible = !isDefault
-        if (!isDefault) {
-            binding.setHome.isVisible = PackageActions.requestHomeRole(this) != null
-        }
-        val hiddenCount = HiddenAppsStore(this).hidden().size
-        binding.hiddenApps.text = if (hiddenCount == 0) {
-            getString(R.string.hidden_apps)
-        } else {
-            getString(R.string.hidden_apps_count, hiddenCount)
-        }
-    }
-
-    private fun requestRole() {
-        val intent = PackageActions.requestHomeRole(this)
-        if (intent == null) {
-            launchExternal(PackageActions.homeSettings())
-            return
-        }
-        try {
-            roleRequest.launch(intent)
-        } catch (e: android.content.ActivityNotFoundException) {
-            launchExternal(PackageActions.homeSettings())
-        }
-    }
-
-    private fun bindTiles() {
+    private fun bindIcons() {
         val hidden = HiddenAppsStore(this).hidden()
         val catalog = HomeCatalog(packageManager)
-        binding.homeActions.removeAllViews()
-        for (tile in catalog.tiles(hidden)) {
-            addCard(binding.homeActions, tile, showOptions = tile.intent != null)
+        val pins = PinnedHomeStore(this)
+        val keys = pins.displayKeys(catalog.defaultKeys(hidden))
+        binding.homeIcons.removeAllViews()
+        val icons = keys.mapNotNull { key ->
+            catalog.resolve(key, hidden) { getString(it) }
         }
-
-        val whatsApp = catalog.whatsAppPackage()
-        val showShortcutSection = whatsApp != null && LauncherPolicy.isListed(whatsApp, hidden)
-        val shortcuts = if (showShortcutSection) catalog.whatsAppShortcuts(hidden) else emptyList()
-        binding.shortcutTitle.isVisible = showShortcutSection
-        binding.shortcutNote.isVisible = showShortcutSection && shortcuts.isEmpty()
-        binding.shortcuts.isVisible = shortcuts.isNotEmpty()
-        binding.shortcuts.removeAllViews()
-        for (tile in shortcuts) {
-            addCard(binding.shortcuts, tile, showOptions = false)
+        icons.chunked(2).forEach { rowIcons ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+            }
+            rowIcons.forEach { icon ->
+                val item = ItemHomeIconBinding.inflate(layoutInflater, row, false)
+                bindIcon(item, icon)
+                val margin = (6 * resources.displayMetrics.density).toInt()
+                item.root.layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f,
+                ).apply { setMargins(margin, margin, margin, margin) }
+                row.addView(item.root)
+            }
+            if (rowIcons.size == 1) {
+                val spacer = android.widget.Space(this)
+                spacer.layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+                row.addView(spacer)
+            }
+            binding.homeIcons.addView(row)
         }
     }
 
-    private fun addCard(parent: android.view.ViewGroup, tile: HomeTile, showOptions: Boolean) {
-        val card = ItemAppCardBinding.inflate(layoutInflater, parent, true)
-        val label = getString(tile.labelRes)
-        val available = tile.intent != null
-        CardBinder.bind(
-            card = card,
-            label = label,
-            subtitle = if (available) null else getString(R.string.not_on_phone),
-            icon = if (available) iconFor(tile.packageName) else null,
-            openDescription = getString(R.string.open_app_cd, label),
-            actionLabel = if (showOptions && tile.packageName != null) getString(R.string.options) else null,
-            actionDescription = tile.packageName?.let { getString(R.string.options_for, label) },
-            onOpen = tile.intent?.let { intent -> { launchExternal(intent) } },
-            onAction = tile.packageName?.let { pkg ->
-                { startActivity(AppOptionsActivity.intent(this, pkg)) }
-            },
-        )
+    private fun bindIcon(item: ItemHomeIconBinding, icon: HomeIcon) {
+        item.label.text = icon.label
+        item.root.contentDescription = getString(R.string.open_app_cd, icon.label)
+        val drawable = icon.packageName?.let { iconFor(it) }
+        if (drawable == null) {
+            item.icon.isVisible = false
+        } else {
+            item.icon.isVisible = true
+            item.icon.setImageDrawable(drawable)
+        }
+        item.root.setOnClickListener { launchExternal(icon.intent) }
     }
 
-    private fun iconFor(packageName: String?): Drawable? {
-        if (packageName.isNullOrBlank()) return null
-        return try {
-            packageManager.getApplicationIcon(packageName)
-        } catch (e: PackageManager.NameNotFoundException) {
-            null
+    private fun iconFor(packageName: String) = try {
+        packageManager.getApplicationIcon(packageName)
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun onSettingsTouch(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                holdArmed = true
+                binding.settings.setText(R.string.settings_holding)
+                handler.postDelayed(holdUnlock, AdminSession.HOLD_MS)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val finishedHold = holdArmed && event.actionMasked == MotionEvent.ACTION_UP
+                cancelHold()
+                if (finishedHold && AdminSession.unlocked) {
+                    openAdmin()
+                }
+            }
         }
+        return true
+    }
+
+    private fun cancelHold() {
+        handler.removeCallbacks(holdUnlock)
+        holdArmed = false
+        if (::binding.isInitialized) {
+            binding.settings.setText(R.string.settings_hold)
+        }
+    }
+
+    private fun promptForAdmin() {
+        if (AdminSession.unlocked) {
+            openAdmin()
+            return
+        }
+        val view = layoutInflater.inflate(R.layout.dialog_pin, null)
+        val input = view.findViewById<EditText>(R.id.pin_input)
+        val error = view.findViewById<TextView>(R.id.pin_error)
+        val dialog = AlertDialog.Builder(this)
+            .setView(view)
+            .setPositiveButton(R.string.pin_continue, null)
+            .setNegativeButton(R.string.close, null)
+            .create()
+        dialog.setOnShowListener {
+            val continueButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            val submit = {
+                if (AdminSession.check(input.text?.toString().orEmpty())) {
+                    AdminSession.unlock()
+                    dialog.dismiss()
+                    openAdmin()
+                } else {
+                    error.isVisible = true
+                    input.text?.clear()
+                }
+            }
+            continueButton.setOnClickListener { submit() }
+            input.setOnEditorActionListener { _, _, _ ->
+                submit()
+                true
+            }
+        }
+        dialog.show()
+        input.requestFocus()
+    }
+
+    private fun openAdmin() {
+        startActivity(Intent(this, AdminActivity::class.java))
     }
 }
