@@ -9,5 +9,7 @@ class HomeChromeTest {
     fun statusBarHidesUntilAdmin() {
         assertTrue(HomeChrome.hidesStatusBar(adminUnlocked = false))
         assertFalse(HomeChrome.hidesStatusBar(adminUnlocked = true))
+        assertTrue(HomeChrome.collapseShade(adminUnlocked = false))
+        assertFalse(HomeChrome.collapseShade(adminUnlocked = true))
     }
 }

@@ -29,6 +29,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.easyhome.launcher.apps.AdminSession
@@ -53,6 +54,7 @@ import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
+import com.easyhome.launcher.ui.ShadeCloser
 import com.easyhome.launcher.ui.StatusBarChrome
 import com.easyhome.launcher.ui.launchExternal
 import java.util.Calendar
@@ -66,6 +68,7 @@ class HomeActivity : AppCompatActivity() {
     private var volumeReceiverOn = false
     private var stopNotices: (() -> Unit)? = null
     private var chromePosted = false
+    private var collapseBursts = 0
     private var holdArmed = false
     private var tapCount = 0
     private var lastTapUptime = 0L
@@ -106,13 +109,11 @@ class HomeActivity : AppCompatActivity() {
         }
         @Suppress("DEPRECATION")
         window.decorView.setOnSystemUiVisibilityChangeListener { visibility ->
-            if (!HomeChrome.hidesStatusBar(AdminSession.unlocked)) return@setOnSystemUiVisibilityChangeListener
+            if (!HomeChrome.collapseShade(AdminSession.unlocked)) return@setOnSystemUiVisibilityChangeListener
             if (visibility and View.SYSTEM_UI_FLAG_FULLSCREEN != 0 || chromePosted) return@setOnSystemUiVisibilityChangeListener
             chromePosted = true
-            window.decorView.post {
-                chromePosted = false
-                if (HomeChrome.hidesStatusBar(AdminSession.unlocked)) applyChrome()
-            }
+            fightShade()
+            window.decorView.post { chromePosted = false }
         }
         applyChrome()
     }
@@ -126,7 +127,12 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) applyChrome()
+        if (hasFocus) {
+            handler.removeCallbacks(collapseBurst)
+            applyChrome()
+        } else {
+            fightShade()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -148,6 +154,7 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onPause() {
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(collapseBurst)
         cancelHold()
         stopWatchingWifi()
         super.onPause()
@@ -509,9 +516,35 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun applyChrome() {
-        StatusBarChrome.apply(window, AdminSession.unlocked)
-        binding.homeScroll.fitsSystemWindows = AdminSession.unlocked
+        val admin = AdminSession.unlocked
+        if (admin) handler.removeCallbacks(collapseBurst)
+        StatusBarChrome.apply(window, admin)
+        if (HomeChrome.collapseShade(admin)) {
+            ShadeCloser.blockExpand(this)
+        } else {
+            ShadeCloser.allowExpand(this)
+        }
+        binding.homeScroll.fitsSystemWindows = admin
         ViewCompat.requestApplyInsets(binding.homeScroll)
+    }
+
+    private val collapseBurst = object : Runnable {
+        override fun run() {
+            if (!HomeChrome.collapseShade(AdminSession.unlocked)) return
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+            ShadeCloser.close(this@HomeActivity)
+            collapseBursts += 1
+            if (collapseBursts == 1) StatusBarChrome.apply(window, adminUnlocked = false)
+            if (collapseBursts < 25) handler.postDelayed(this, 40)
+        }
+    }
+
+    /** Closes the shade for a short stretch so a finger cannot hold it open. */
+    private fun fightShade() {
+        if (!HomeChrome.collapseShade(AdminSession.unlocked)) return
+        collapseBursts = 0
+        handler.removeCallbacks(collapseBurst)
+        collapseBurst.run()
     }
 
     private val volumeReceiver = object : BroadcastReceiver() {
