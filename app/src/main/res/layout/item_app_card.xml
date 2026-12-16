@@ -57,6 +57,14 @@
         android:visibility="gone" />
 
     <Button
+        android:id="@+id/height"
+        style="@style/Widget.EasyHome.Button.Outline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:visibility="gone" />
+
+    <Button
         android:id="@+id/action"
         style="@style/Widget.EasyHome.Button.Outline"
         android:layout_width="match_parent"

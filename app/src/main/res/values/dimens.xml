@@ -9,6 +9,7 @@
     <dimen name="icon_home">96dp</dimen>
     <dimen name="icon_home_small">72dp</dimen>
     <dimen name="sound_off_height">78dp</dimen>
+    <dimen name="icon_home_half">48dp</dimen>
     <dimen name="text_home_small">22sp</dimen>
     <dimen name="home_small_pad">10dp</dimen>
     <dimen name="text_clock">64sp</dimen>

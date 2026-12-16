@@ -16,6 +16,9 @@ object CardBinder {
         onOpen: (() -> Unit)?,
         onAction: (() -> Unit)?,
         openLabel: String? = null,
+        heightLabel: String? = null,
+        heightDescription: String? = null,
+        onHeight: (() -> Unit)? = null,
     ) {
         card.label.text = label
         if (subtitle.isNullOrBlank()) {
@@ -39,6 +42,15 @@ object CardBinder {
             if (!openLabel.isNullOrBlank()) card.open.text = openLabel
             card.open.contentDescription = openDescription ?: openLabel ?: label
             card.open.setOnClickListener { onOpen() }
+        }
+        if (heightLabel.isNullOrBlank() || onHeight == null) {
+            card.height.visibility = View.GONE
+            card.height.setOnClickListener(null)
+        } else {
+            card.height.visibility = View.VISIBLE
+            card.height.text = heightLabel
+            card.height.contentDescription = heightDescription ?: heightLabel
+            card.height.setOnClickListener { onHeight() }
         }
         if (actionLabel.isNullOrBlank() || onAction == null) {
             card.action.visibility = View.GONE

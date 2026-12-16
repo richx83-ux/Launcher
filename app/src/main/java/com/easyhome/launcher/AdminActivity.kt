@@ -13,6 +13,7 @@ import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
+import com.easyhome.launcher.apps.TileSizeStore
 import com.easyhome.launcher.databinding.ActivityAdminBinding
 import com.easyhome.launcher.notices.NoticeAccess
 import com.easyhome.launcher.databinding.ItemAppCardBinding
@@ -104,12 +105,14 @@ class AdminActivity : AppCompatActivity() {
         val defaults = catalog.defaultKeys(hidden)
         val shortcuts = PinnedShortcutStore(this)
         val shown = pins.displayKeys(defaults)
+        val sizes = TileSizeStore(this)
         binding.pinList.removeAllViews()
         for (key in shown) {
             if (key == HomePins.SOUND_OFF) continue
             val icon = shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
             val card = ItemAppCardBinding.inflate(layoutInflater, binding.pinList, true)
             val label = icon?.label ?: key
+            val half = sizes.isHalf(key, icon?.packageName)
             CardBinder.bind(
                 card = card,
                 label = label,
@@ -125,6 +128,15 @@ class AdminActivity : AppCompatActivity() {
                 },
                 onAction = {
                     pins.unpin(key, defaults)
+                    bindPins()
+                },
+                heightLabel = getString(if (half) R.string.tile_use_full else R.string.tile_use_half),
+                heightDescription = getString(
+                    if (half) R.string.tile_use_full_cd else R.string.tile_use_half_cd,
+                    label,
+                ),
+                onHeight = {
+                    sizes.toggle(key, icon?.packageName)
                     bindPins()
                 },
             )

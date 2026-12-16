@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.TextUtils
 import android.text.format.DateFormat
 import android.view.DragEvent
 import android.view.MotionEvent
@@ -49,6 +50,7 @@ import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.apps.RingerControl
+import com.easyhome.launcher.apps.TileSizeStore
 import com.easyhome.launcher.apps.VolumeKeeper
 import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityHomeBinding
@@ -81,6 +83,8 @@ class HomeActivity : AppCompatActivity() {
     private var ringerReceiverOn = false
     private var screenReceiverOn = false
     private var soundButton: TextView? = null
+    private val halfTiles = ArrayList<View>()
+    private val tileSizes by lazy { TileSizeStore(this) }
     private var stopNotices: (() -> Unit)? = null
     private var batteryReceiverOn = false
     private var holdArmed = false
@@ -210,31 +214,42 @@ class HomeActivity : AppCompatActivity() {
             if (LauncherOptionsStore(this).showSwitchLauncher()) cells += HomeCell.Switch
         }
         renderCells(cells)
-        binding.homeIcons.doOnLayout { sizeSoundButton() }
+        binding.homeIcons.doOnLayout { sizeShortTiles() }
     }
 
-    private fun sizeSoundButton() {
-        val sound = soundButton ?: return
+    private fun sizeShortTiles() {
         if (!::binding.isInitialized) return
-        var tileHeight = 0
+        val targets = ArrayList<View>(halfTiles.size + 1)
+        soundButton?.let { targets += it }
+        targets += halfTiles
+        if (targets.isEmpty()) return
+        val skip = targets.toSet()
+        var fullHeight = 0
         for (rowIndex in 0 until binding.homeIcons.childCount) {
             val row = binding.homeIcons.getChildAt(rowIndex) as? LinearLayout ?: continue
             for (childIndex in 0 until row.childCount) {
                 val child = row.getChildAt(childIndex)
-                if (child === sound || child is android.widget.Space) continue
-                if (child.height > tileHeight) tileHeight = child.height
+                if (child in skip || child is android.widget.Space) continue
+                if (child.height > fullHeight) fullHeight = child.height
             }
         }
-        val height = RingerSwitch.buttonHeight(tileHeight)
+        val height = if (fullHeight > 0) {
+            RingerSwitch.buttonHeight(fullHeight)
+        } else {
+            resources.getDimensionPixelSize(R.dimen.sound_off_height)
+        }
         if (height <= 0) return
-        val params = sound.layoutParams ?: return
-        if (params.height == height) return
-        params.height = height
-        sound.layoutParams = params
+        for (view in targets) {
+            val params = view.layoutParams ?: continue
+            if (params.height == height) continue
+            params.height = height
+            view.layoutParams = params
+        }
     }
 
     private fun renderCells(cells: List<HomeCell>) {
         soundButton = null
+        halfTiles.clear()
         binding.homeIcons.removeAllViews()
         val margin = (6 * resources.displayMetrics.density).toInt()
         cells.chunked(HomeDensity.COLUMNS).forEach { rowCells ->
@@ -308,6 +323,7 @@ class HomeActivity : AppCompatActivity() {
         item.icon.clipToOutline = roundPhoto
         item.icon.isVisible = true
         item.icon.setImageDrawable(icon.icon ?: icon.packageName?.let { iconFor(it) })
+        if (tileSizes.isHalf(icon.key, icon.packageName)) applyHalfTile(item)
         item.root.setOnClickListener {
             val shortcuts = PinnedShortcutStore(this)
             if (!shortcuts.launchShortcut(icon.key)) launchExternal(icon.intent)
@@ -319,6 +335,28 @@ class HomeActivity : AppCompatActivity() {
         }
         item.root.setOnLongClickListener { view -> startIconDrag(view, icon.key) }
         item.root.setOnDragListener { view, event -> onIconDrag(view, event) }
+    }
+
+    /** Same height as Sound off, with the icon and name on one row. */
+    private fun applyHalfTile(item: ItemHomeIconBinding) {
+        val row = item.root
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        (row.layoutParams as? LinearLayout.LayoutParams)?.gravity = Gravity.TOP
+        val iconPx = resources.getDimensionPixelSize(R.dimen.icon_home_half)
+        item.icon.layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
+        val gap = (8 * resources.displayMetrics.density).toInt()
+        item.label.layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f,
+        ).apply { marginStart = gap }
+        item.label.minLines = 1
+        item.label.maxLines = 1
+        item.label.ellipsize = TextUtils.TruncateAt.END
+        item.label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        item.label.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        halfTiles += row
     }
 
     private fun bindAction(

@@ -47,6 +47,10 @@
     <string name="sound_off">Sound off</string>
     <string name="sound_off_silent_cd">Sound off. The phone is silent. Tap to turn sound on</string>
     <string name="sound_off_normal_cd">Sound off. Sound is on. Tap to silence the ringer</string>
+    <string name="tile_use_half">Use half height</string>
+    <string name="tile_use_full">Use full height</string>
+    <string name="tile_use_half_cd">Use half height for %1$s</string>
+    <string name="tile_use_full_cd">Use full height for %1$s</string>
     <string name="pin_title">Admin</string>
     <string name="pin_body">Enter the code to change apps.</string>
     <string name="pin_hint">Code</string>
