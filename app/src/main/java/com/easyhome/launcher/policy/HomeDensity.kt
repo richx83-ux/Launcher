@@ -1,8 +1,8 @@
 package com.easyhome.launcher.policy
 
 /**
- * Every home icon, including a contact shortcut, uses the same tile and
- * sits two across. Drag reorder treats them as one list.
+ * The home grid is two columns wide. [HomeGrid] stacks two half tiles in one
+ * cell. Drag reorder treats every home icon as one list.
  */
 object HomeDensity {
     const val COLUMNS = 2

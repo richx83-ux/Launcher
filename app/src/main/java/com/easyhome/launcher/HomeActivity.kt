@@ -60,12 +60,12 @@ import com.easyhome.launcher.policy.BatteryLevel
 import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.FullVolume
 import com.easyhome.launcher.policy.HomeDateLine
+import com.easyhome.launcher.policy.HomeGrid
 import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.RingerSwitch
 import com.easyhome.launcher.policy.SwipeLock
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
-import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
 import com.easyhome.launcher.ui.StatusBarChrome
@@ -219,27 +219,30 @@ class HomeActivity : AppCompatActivity() {
 
     private fun sizeShortTiles() {
         if (!::binding.isInitialized) return
-        val targets = ArrayList<View>(halfTiles.size + 1)
-        soundButton?.let { targets += it }
-        targets += halfTiles
-        if (targets.isEmpty()) return
-        val skip = targets.toSet()
+        val halves = ArrayList<View>(halfTiles.size + 1)
+        soundButton?.let { halves += it }
+        halves += halfTiles
+        if (halves.isEmpty()) return
+        val skip = halves.toSet()
         var fullHeight = 0
         for (rowIndex in 0 until binding.homeIcons.childCount) {
             val row = binding.homeIcons.getChildAt(rowIndex) as? LinearLayout ?: continue
-            for (childIndex in 0 until row.childCount) {
-                val child = row.getChildAt(childIndex)
-                if (child in skip || child is android.widget.Space) continue
-                if (child.height > fullHeight) fullHeight = child.height
+            for (columnIndex in 0 until row.childCount) {
+                val column = row.getChildAt(columnIndex) as? LinearLayout ?: continue
+                for (tileIndex in 0 until column.childCount) {
+                    val child = column.getChildAt(tileIndex)
+                    if (child in skip) continue
+                    if (child.height > fullHeight) fullHeight = child.height
+                }
             }
         }
         val height = if (fullHeight > 0) {
-            RingerSwitch.buttonHeight(fullHeight)
+            HomeGrid.halfHeight(fullHeight, cellGapPx())
         } else {
             resources.getDimensionPixelSize(R.dimen.sound_off_height)
         }
         if (height <= 0) return
-        for (view in targets) {
+        for (view in halves) {
             val params = view.layoutParams ?: continue
             if (params.height == height) continue
             params.height = height
@@ -252,7 +255,8 @@ class HomeActivity : AppCompatActivity() {
         halfTiles.clear()
         binding.homeIcons.removeAllViews()
         val margin = (6 * resources.displayMetrics.density).toInt()
-        cells.chunked(HomeDensity.COLUMNS).forEach { rowCells ->
+        val gap = cellGapPx()
+        for (columns in HomeGrid.pack(cells, ::isHalfCell)) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
@@ -260,47 +264,72 @@ class HomeActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                 )
             }
-            rowCells.forEach { cell ->
-                if (cell is HomeCell.Sound) {
-                    row.addView(createSoundButton(margin))
-                    return@forEach
+            for (stack in columns) {
+                val column = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1f,
+                    ).apply { setMargins(margin, margin, margin, margin) }
                 }
-                val item = ItemHomeIconBinding.inflate(layoutInflater, row, false)
-                item.root.layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f,
-                ).apply { setMargins(margin, margin, margin, margin) }
-                when (cell) {
-                    is HomeCell.Launch -> bindLaunch(item, cell.icon)
-                    HomeCell.Settings -> bindAction(item, R.string.settings_app, R.drawable.ic_settings) {
-                        launchExternal(PackageActions.deviceSettings())
+                stack.forEachIndexed { index, cell ->
+                    val view = placeCell(cell)
+                    view.layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply {
+                        if (isHalfCell(cell)) gravity = Gravity.TOP
+                        if (index < stack.lastIndex) bottomMargin = gap
                     }
-                    HomeCell.AllApps -> bindAction(item, R.string.all_apps_tile, R.drawable.ic_apps) {
-                        startActivity(AllAppsActivity.openList(this))
-                    }
-                    HomeCell.Admin -> bindAction(item, R.string.admin_settings, R.drawable.ic_admin) {
-                        openAdmin()
-                    }
-                    HomeCell.Exit -> bindAction(item, R.string.exit_admin, R.drawable.ic_exit) {
-                        AdminSession.leave()
-                        bindIcons()
-                        applyChrome()
-                    }
-                    HomeCell.Switch -> bindAction(item, R.string.switch_launcher, R.drawable.ic_switch) {
-                        launchExternal(PackageActions.homeSettings())
-                    }
-                    HomeCell.Sound -> Unit
+                    column.addView(view)
                 }
-                row.addView(item.root)
+                row.addView(column)
             }
-            if (rowCells.size == 1) {
+            if (columns.size == 1) {
                 row.addView(android.widget.Space(this).apply {
                     layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
                 })
             }
             binding.homeIcons.addView(row)
         }
+    }
+
+    private fun cellGapPx(): Int = (4 * resources.displayMetrics.density).toInt()
+
+    private fun isHalfCell(cell: HomeCell): Boolean {
+        return when (cell) {
+            is HomeCell.Launch -> tileSizes.isHalf(cell.icon.key, cell.icon.packageName)
+            HomeCell.Sound -> true
+            else -> false
+        }
+    }
+
+    private fun placeCell(cell: HomeCell): View {
+        if (cell is HomeCell.Sound) return createSoundButton()
+        val item = ItemHomeIconBinding.inflate(layoutInflater)
+        when (cell) {
+            is HomeCell.Launch -> bindLaunch(item, cell.icon)
+            HomeCell.Settings -> bindAction(item, R.string.settings_app, R.drawable.ic_settings) {
+                launchExternal(PackageActions.deviceSettings())
+            }
+            HomeCell.AllApps -> bindAction(item, R.string.all_apps_tile, R.drawable.ic_apps) {
+                startActivity(AllAppsActivity.openList(this))
+            }
+            HomeCell.Admin -> bindAction(item, R.string.admin_settings, R.drawable.ic_admin) {
+                openAdmin()
+            }
+            HomeCell.Exit -> bindAction(item, R.string.exit_admin, R.drawable.ic_exit) {
+                AdminSession.leave()
+                bindIcons()
+                applyChrome()
+            }
+            HomeCell.Switch -> bindAction(item, R.string.switch_launcher, R.drawable.ic_switch) {
+                launchExternal(PackageActions.homeSettings())
+            }
+            HomeCell.Sound -> Unit
+        }
+        return item.root
     }
 
     private val roundIconOutline = object : ViewOutlineProvider() {
@@ -342,7 +371,6 @@ class HomeActivity : AppCompatActivity() {
         val row = item.root
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        (row.layoutParams as? LinearLayout.LayoutParams)?.gravity = Gravity.TOP
         val iconPx = resources.getDimensionPixelSize(R.dimen.icon_home_half)
         item.icon.layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
         val gap = (8 * resources.displayMetrics.density).toInt()
@@ -702,16 +730,8 @@ class HomeActivity : AppCompatActivity() {
         ringerReceiverOn = false
     }
 
-    private fun createSoundButton(margin: Int): TextView {
+    private fun createSoundButton(): TextView {
         val button = TextView(this)
-        val params = LinearLayout.LayoutParams(
-            0,
-            resources.getDimensionPixelSize(R.dimen.sound_off_height),
-            1f,
-        )
-        params.setMargins(margin, margin, margin, margin)
-        params.gravity = Gravity.TOP
-        button.layoutParams = params
         button.gravity = Gravity.CENTER
         button.textAlignment = View.TEXT_ALIGNMENT_CENTER
         button.setText(R.string.sound_off)

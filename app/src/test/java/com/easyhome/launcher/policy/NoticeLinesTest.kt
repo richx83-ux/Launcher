@@ -82,6 +82,22 @@ class NoticeLinesTest {
     }
 
     @Test
+    fun alreadyPostedWhatsAppMessageShowsThePerson() {
+        val feed = NoticeLines.from(
+            listOf(
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "Doreen Stafford",
+                    text = "Hello",
+                ),
+            ),
+        )
+        assertEquals(listOf("Doreen Stafford"), feed.whatsAppNames)
+        assertFalse(feed.whatsAppSummary)
+    }
+
+    @Test
     fun whatsAppCallIsRingingNotAMessage() {
         val feed = NoticeLines.from(
             listOf(

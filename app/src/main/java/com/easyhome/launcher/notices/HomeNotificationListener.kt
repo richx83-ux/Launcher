@@ -2,6 +2,8 @@ package com.easyhome.launcher.notices
 
 import android.app.Notification
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.easyhome.launcher.policy.NoticeLines
@@ -11,29 +13,56 @@ import com.easyhome.launcher.policy.NoticeLines
  * is unread. The person turns this on once under notification access.
  */
 class HomeNotificationListener : NotificationListenerService() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var connectReadsLeft = 0
+
     override fun onListenerConnected() {
-        publish()
+        // Pixel can hand back an empty snapshot at the moment access is turned on.
+        connectReadsLeft = 2
+        publishActive()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        publish()
+        publishActive()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        publish()
+        publishActive()
     }
 
     override fun onListenerDisconnected() {
+        handler.removeCallbacksAndMessages(null)
+        connectReadsLeft = 0
         NoticeBoard.replace(emptyList())
     }
 
-    private fun publish() {
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    /**
+     * Reads notifications that are already posted. A new listener must not wait
+     * for the next [onNotificationPosted].
+     */
+    private fun publishActive() {
         val active = try {
             activeNotifications
         } catch (e: SecurityException) {
             null
+        } catch (e: RuntimeException) {
+            null
         }
-        NoticeBoard.replace(active?.map { posted(it) }.orEmpty())
+        if (active != null) {
+            NoticeBoard.replace(active.map { posted(it) })
+        }
+        if (connectReadsLeft > 0 && active.isNullOrEmpty()) {
+            connectReadsLeft -= 1
+            handler.postDelayed({ publishActive() }, CONNECT_RETRY_MS)
+        } else {
+            connectReadsLeft = 0
+            handler.removeCallbacksAndMessages(null)
+        }
     }
 
     private fun posted(sbn: StatusBarNotification): NoticeLines.Posted {
@@ -52,5 +81,9 @@ class HomeNotificationListener : NotificationListenerService() {
         if (notification.category == Notification.CATEGORY_CALL) return true
         if (Build.VERSION.SDK_INT < 31) return false
         return notification.extras.getParcelable<android.app.Person>(Notification.EXTRA_CALL_PERSON) != null
+    }
+
+    private companion object {
+        const val CONNECT_RETRY_MS = 400L
     }
 }
