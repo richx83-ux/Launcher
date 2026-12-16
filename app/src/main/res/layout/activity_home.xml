@@ -42,7 +42,9 @@
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:layout_gravity="start|center_vertical"
-                android:contentDescription="@string/wifi_on_cd"
+                android:clickable="false"
+                android:contentDescription="@string/wifi_on"
+                android:focusable="false"
                 android:padding="8dp"
                 android:src="@drawable/ic_wifi"
                 android:visibility="gone" />

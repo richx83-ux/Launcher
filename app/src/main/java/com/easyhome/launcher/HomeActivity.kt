@@ -51,6 +51,7 @@ import com.easyhome.launcher.policy.FullVolume
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.WifiEnable
+import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
@@ -97,8 +98,8 @@ class HomeActivity : AppCompatActivity() {
         )
         binding.clock.setOnTouchListener { _, event -> onClockTouch(event, countTaps = true) }
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
-        binding.wifiStatus.setOnClickListener { toggleWifi() }
-        binding.wifiSymbol.setOnClickListener { toggleWifi() }
+        binding.wifiStatus.setOnClickListener { onWifiBannerTap() }
+        binding.wifiSymbol.setOnTouchListener { _, _ -> true }
         watchVolume()
         watchBattery()
         stopNotices = NoticeBoard.watch { feed ->
@@ -463,7 +464,8 @@ class HomeActivity : AppCompatActivity() {
         val radio = wifiControl.radioOn()
         val working = wifiControl.working()
         binding.wifiSymbol.isVisible = working
-        binding.wifiSymbol.isClickable = working
+        binding.wifiSymbol.isClickable = false
+        binding.wifiSymbol.isFocusable = false
         binding.wifiSymbol.imageTintList = android.content.res.ColorStateList.valueOf(
             ContextCompat.getColor(this, R.color.wifi_on),
         )
@@ -573,12 +575,15 @@ class HomeActivity : AppCompatActivity() {
         volumeReceiverOn = false
     }
 
-    private fun toggleWifi() {
+    private fun onWifiBannerTap() {
         if (wifiRestarting) return
-        val wantOn = !wifiControl.radioOn()
+        val wantOn = when (WifiLink.tap(onGreenSymbol = false, radioOn = wifiControl.radioOn())) {
+            WifiLink.Tap.IGNORE -> return
+            WifiLink.Tap.TURN_ON -> true
+            WifiLink.Tap.TURN_OFF -> false
+        }
         wifiRestarting = true
         binding.wifiStatus.isClickable = false
-        binding.wifiSymbol.isClickable = false
         wifiControl.applySilently(wantOn) { radioNow ->
             handler.post {
                 wifiRestarting = false

@@ -12,8 +12,9 @@ import com.easyhome.launcher.policy.WifiLink
  * Home Wi-Fi toggle. This never opens a settings screen or Wi-Fi panel,
  * and it does not run `cmd wifi` (that call only works as the shell user).
  *
- * The small green symbol is for a radio that is on and joined to a network.
- * The toggle itself follows [WifiManager.isWifiEnabled]. Settings.Global
+ * The small green symbol is status when the radio is on and joined to a network.
+ * A tap on that symbol does not change the radio. The yellow control follows
+ * [WifiManager.isWifiEnabled]. Settings.Global
  * wifi_on is ignored because it can read 0 while the phone is connected.
  *
  * [WifiManager.setWifiEnabled] is what an app process is allowed to call,
