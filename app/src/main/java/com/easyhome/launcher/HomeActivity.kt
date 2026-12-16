@@ -21,6 +21,7 @@ import android.view.DragEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
+import androidx.core.view.ViewCompat
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -53,6 +54,7 @@ import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
+import com.easyhome.launcher.ui.StatusBarChrome
 import com.easyhome.launcher.ui.launchExternal
 import java.util.Calendar
 
@@ -104,6 +106,12 @@ class HomeActivity : AppCompatActivity() {
                 if (!isDestroyed && ::binding.isInitialized) bindNotices(feed)
             }
         }
+        applyChrome()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyChrome()
     }
 
     override fun onDestroy() {
@@ -128,6 +136,7 @@ class HomeActivity : AppCompatActivity() {
         watchWifi()
         volumeKeeper.raiseIfLow()
         bindNotices(NoticeBoard.feed)
+        applyChrome()
     }
 
     override fun onPause() {
@@ -202,6 +211,7 @@ class HomeActivity : AppCompatActivity() {
                     HomeCell.Exit -> bindAction(item, R.string.exit_admin, R.drawable.ic_exit) {
                         AdminSession.leave()
                         bindIcons()
+                        applyChrome()
                     }
                     HomeCell.Switch -> bindAction(item, R.string.switch_launcher, R.drawable.ic_switch) {
                         launchExternal(PackageActions.homeSettings())
@@ -604,6 +614,7 @@ class HomeActivity : AppCompatActivity() {
                     AdminSession.unlock()
                     dialog.dismiss()
                     bindIcons()
+                    applyChrome()
                 } else {
                     error.isVisible = true
                     input.text?.clear()
@@ -621,6 +632,13 @@ class HomeActivity : AppCompatActivity() {
 
     private fun openAdmin() {
         startActivity(Intent(this, AdminActivity::class.java))
+    }
+
+    private fun applyChrome() {
+        val admin = AdminSession.unlocked
+        StatusBarChrome.apply(window, admin)
+        binding.homeScroll.fitsSystemWindows = admin
+        ViewCompat.requestApplyInsets(binding.homeScroll)
     }
 }
 
