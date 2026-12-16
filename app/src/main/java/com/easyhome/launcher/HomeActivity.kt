@@ -176,12 +176,14 @@ class HomeActivity : AppCompatActivity() {
         volumeKeeper.raiseIfLow()
         restoreSoundIfTimerEnded()
         bindSound()
+        scheduleCountdown()
         bindNotices(NoticeBoard.feed)
         applyChrome()
     }
 
     override fun onPause() {
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(countdownTick)
         cancelHold()
         stopWatchingWifi()
         super.onPause()
@@ -905,6 +907,7 @@ class HomeActivity : AppCompatActivity() {
             soundOffSchedule.clear()
             ringerControl.setMode(RingerSwitch.NORMAL)
             bindSound()
+            scheduleCountdown()
             return
         }
         askSoundOffDuration()
@@ -947,6 +950,7 @@ class HomeActivity : AppCompatActivity() {
             soundOffAlarm.schedule(ends)
         }
         bindSound()
+        scheduleCountdown()
     }
 
     private fun restoreSoundIfTimerEnded() {
@@ -968,9 +972,41 @@ class HomeActivity : AppCompatActivity() {
         button.setTextColor(
             ContextCompat.getColor(this, if (silent) R.color.on_danger else R.color.text_primary),
         )
-        button.contentDescription = getString(
-            if (silent) R.string.sound_off_silent_cd else R.string.sound_off_normal_cd,
-        )
+        val countdown = if (silent) {
+            SoundOffDuration.countdown(soundOffSchedule.endsAt(), System.currentTimeMillis())
+        } else {
+            null
+        }
+        if (countdown == null) {
+            button.setText(R.string.sound_off)
+            button.maxLines = 1
+            button.contentDescription = getString(
+                if (silent) R.string.sound_off_silent_cd else R.string.sound_off_normal_cd,
+            )
+        } else {
+            button.text = getString(R.string.sound_off_countdown, countdown)
+            button.maxLines = 2
+            button.contentDescription = getString(R.string.sound_off_countdown_cd, countdown)
+        }
+    }
+
+    private val countdownTick = Runnable {
+        if (isDestroyed) return@Runnable
+        restoreSoundIfTimerEnded()
+        bindSound()
+        scheduleCountdown()
+    }
+
+    private fun scheduleCountdown() {
+        handler.removeCallbacks(countdownTick)
+        if (isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            return
+        }
+        val ends = soundOffSchedule.endsAt() ?: return
+        if (!RingerSwitch.silentOn(ringerControl.mode())) return
+        if (SoundOffDuration.due(ends, System.currentTimeMillis())) return
+        val delay = 1000L - (System.currentTimeMillis() % 1000L)
+        handler.postDelayed(countdownTick, delay.coerceIn(200L, 1000L))
     }
 
     private val screenReceiver = object : BroadcastReceiver() {

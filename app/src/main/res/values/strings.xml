@@ -45,6 +45,8 @@
     <string name="wifi_turned_off">Wi-Fi is off</string>
     <string name="wifi_failed">Wi-Fi did not change</string>
     <string name="sound_off">Sound off</string>
+    <string name="sound_off_countdown">Sound off\n%1$s</string>
+    <string name="sound_off_countdown_cd">Sound off. %1$s until sound turns on. Tap to turn sound on</string>
     <string name="sound_off_how_long">How long should sound stay off?</string>
     <string name="sound_off_hour">1 hour</string>
     <string name="sound_off_3_hours">3 hours</string>
