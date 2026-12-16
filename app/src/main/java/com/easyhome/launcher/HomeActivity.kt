@@ -23,7 +23,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.text.TextUtils
+import android.text.Layout
 import android.text.format.DateFormat
 import android.view.DragEvent
 import android.view.MotionEvent
@@ -61,6 +61,7 @@ import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.FullVolume
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.HomeGrid
+import com.easyhome.launcher.policy.LabelFit
 import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.RingerSwitch
 import com.easyhome.launcher.policy.SwipeLock
@@ -214,7 +215,10 @@ class HomeActivity : AppCompatActivity() {
             if (LauncherOptionsStore(this).showSwitchLauncher()) cells += HomeCell.Switch
         }
         renderCells(cells)
-        binding.homeIcons.doOnLayout { sizeShortTiles() }
+        binding.homeIcons.doOnLayout {
+            sizeShortTiles()
+            fitIconLabels()
+        }
     }
 
     private fun sizeShortTiles() {
@@ -296,6 +300,82 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun cellGapPx(): Int = (4 * resources.displayMetrics.density).toInt()
+
+    /**
+     * Shrinks a home icon name until it fits. Sound off and the clock are not
+     * icon labels, so they are left alone.
+     */
+    private fun fitIconLabels() {
+        if (!::binding.isInitialized) return
+        val max = resources.getDimension(R.dimen.text_home_small)
+        val min = resources.getDimension(R.dimen.text_home_min)
+        val floor = resources.getDimension(R.dimen.text_home_floor)
+        for (rowIndex in 0 until binding.homeIcons.childCount) {
+            val row = binding.homeIcons.getChildAt(rowIndex) as? LinearLayout ?: continue
+            for (columnIndex in 0 until row.childCount) {
+                val column = row.getChildAt(columnIndex) as? LinearLayout ?: continue
+                for (tileIndex in 0 until column.childCount) {
+                    val tile = column.getChildAt(tileIndex)
+                    if (tile === soundButton) continue
+                    val label = tile.findViewById<TextView>(R.id.label) ?: continue
+                    val heightCap = if (tile in halfTiles) halfLabelHeight(tile) else 0
+                    applyLabelFit(label, heightCap, max, min, floor)
+                }
+            }
+        }
+    }
+
+    private fun halfLabelHeight(tile: View): Int {
+        val params = tile.layoutParams?.height ?: 0
+        val tileHeight = if (params > 0) params else tile.height
+        return (tileHeight - tile.paddingTop - tile.paddingBottom).coerceAtLeast(0)
+    }
+
+    private fun applyLabelFit(
+        label: TextView,
+        heightCapPx: Int,
+        maxPx: Float,
+        minPx: Float,
+        floorPx: Float,
+    ) {
+        val width = label.width - label.compoundPaddingLeft - label.compoundPaddingRight
+        if (width <= 0) return
+        val paint = label.paint
+        val choice = LabelFit.choose(
+            text = label.text?.toString().orEmpty(),
+            widthPx = width.toFloat(),
+            heightPx = heightCapPx.toFloat(),
+            maxSizePx = maxPx,
+            minSizePx = minPx,
+            floorSizePx = floorPx,
+            measureWidth = { sample, size ->
+                val previous = paint.textSize
+                paint.textSize = size
+                val measured = paint.measureText(sample)
+                paint.textSize = previous
+                measured
+            },
+            lineHeight = { size ->
+                val previous = paint.textSize
+                paint.textSize = size
+                val metrics = paint.fontMetrics
+                val height = (metrics.bottom - metrics.top) * label.lineSpacingMultiplier + label.lineSpacingExtra
+                paint.textSize = previous
+                height
+            },
+        )
+        val sameSize = kotlin.math.abs(label.textSize - choice.textSizePx) < 0.5f
+        val sameLines = label.maxLines == choice.lines && label.minLines == 1 && label.ellipsize == null
+        val wrapsOnSpaces = label.breakStrategy == Layout.BREAK_STRATEGY_SIMPLE &&
+            label.hyphenationFrequency == Layout.HYPHENATION_FREQUENCY_NONE
+        if (sameSize && sameLines && wrapsOnSpaces) return
+        label.ellipsize = null
+        label.breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+        label.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+        label.minLines = 1
+        label.maxLines = choice.lines
+        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, choice.textSizePx)
+    }
 
     private fun isHalfCell(cell: HomeCell): Boolean {
         return when (cell) {
@@ -380,8 +460,8 @@ class HomeActivity : AppCompatActivity() {
             1f,
         ).apply { marginStart = gap }
         item.label.minLines = 1
-        item.label.maxLines = 1
-        item.label.ellipsize = TextUtils.TruncateAt.END
+        item.label.maxLines = 2
+        item.label.ellipsize = null
         item.label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
         item.label.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         halfTiles += row
