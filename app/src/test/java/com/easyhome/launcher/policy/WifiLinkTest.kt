@@ -6,8 +6,10 @@ import org.junit.Test
 
 class WifiLinkTest {
     @Test
-    fun greenWhenTheRadioIsOn() {
-        assertTrue(WifiLink.shownOn(radioOn = true))
-        assertFalse(WifiLink.shownOn(radioOn = false))
+    fun greenSymbolOnlyWhenWifiIsWorking() {
+        assertTrue(WifiLink.greenSymbol(radioOn = true, joined = true))
+        assertFalse(WifiLink.greenSymbol(radioOn = true, joined = false))
+        assertFalse(WifiLink.greenSymbol(radioOn = false, joined = false))
+        assertFalse(WifiLink.greenSymbol(radioOn = false, joined = true))
     }
 }

@@ -51,6 +51,7 @@
             android:id="@+id/wifi_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="12dp"
             android:gravity="center"
             android:minHeight="@dimen/tap_min"

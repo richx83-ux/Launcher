@@ -1,6 +1,9 @@
 package com.easyhome.launcher.policy
 
-/** The home row is green when the Wi-Fi radio is on, and offline when it is off. */
+/**
+ * Small green Wi-Fi symbol only when the radio is on and the phone has joined
+ * a Wi-Fi network. Any other case keeps the clear off control.
+ */
 object WifiLink {
-    fun shownOn(radioOn: Boolean): Boolean = radioOn
+    fun greenSymbol(radioOn: Boolean, joined: Boolean): Boolean = radioOn && joined
 }

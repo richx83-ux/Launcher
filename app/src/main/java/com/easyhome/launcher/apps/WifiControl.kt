@@ -1,24 +1,33 @@
 package com.easyhome.launcher.apps
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.SystemClock
 import com.easyhome.launcher.policy.WifiEnable
+import com.easyhome.launcher.policy.WifiLink
 
 /**
  * Home Wi-Fi toggle. This never opens a settings screen or Wi-Fi panel,
  * and it does not run `cmd wifi` (that call only works as the shell user).
  *
- * The row follows [WifiManager.isWifiEnabled]. Settings.Global wifi_on is
- * ignored because it can read 0 while the phone is already connected.
+ * The small green symbol is for a radio that is on and joined to a network.
+ * The toggle itself follows [WifiManager.isWifiEnabled]. Settings.Global
+ * wifi_on is ignored because it can read 0 while the phone is connected.
  *
  * [WifiManager.setWifiEnabled] is what an app process is allowed to call,
  * and only while this app targets [WifiEnable.MAX_TARGET_SDK] or lower.
  */
 class WifiControl(context: Context) {
-    private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
+    private val app = context.applicationContext
+    private val wifi = app.getSystemService(WifiManager::class.java)
+    private val connectivity = app.getSystemService(ConnectivityManager::class.java)
 
     fun radioOn(): Boolean = wifi?.isWifiEnabled == true
+
+    /** Radio on and joined to a Wi-Fi network. */
+    fun working(): Boolean = WifiLink.greenSymbol(radioOn(), joined())
 
     /**
      * Asks the radio to match [on]. [onFinished] receives [radioOn] after the
@@ -41,5 +50,13 @@ class WifiControl(context: Context) {
                 onFinished(radioNow)
             }
         }.start()
+    }
+
+    private fun joined(): Boolean {
+        val cm = connectivity ?: return false
+        return cm.allNetworks.any { network ->
+            val caps = cm.getNetworkCapabilities(network) ?: return@any false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        }
     }
 }

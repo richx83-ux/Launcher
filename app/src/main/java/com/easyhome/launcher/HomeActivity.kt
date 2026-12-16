@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.ImageView
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -38,13 +39,14 @@ import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
+import com.easyhome.launcher.apps.VolumeKeeper
 import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
 import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.HomeDateLine
+import com.easyhome.launcher.policy.FullVolume
 import com.easyhome.launcher.policy.WifiEnable
-import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
@@ -56,6 +58,8 @@ class HomeActivity : AppCompatActivity() {
     private var orderedKeys: List<String> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
     private val wifiControl by lazy { WifiControl(this) }
+    private val volumeKeeper by lazy { VolumeKeeper(this) }
+    private var volumeReceiverOn = false
     private var holdArmed = false
     private var tapCount = 0
     private var lastTapUptime = 0L
@@ -87,6 +91,12 @@ class HomeActivity : AppCompatActivity() {
         binding.clock.setOnTouchListener { _, event -> onClockTouch(event, countTaps = true) }
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
         binding.wifiStatus.setOnClickListener { toggleWifi() }
+        watchVolume()
+    }
+
+    override fun onDestroy() {
+        stopWatchingVolume()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -101,6 +111,7 @@ class HomeActivity : AppCompatActivity() {
         scheduleTick()
         bindIcons()
         watchWifi()
+        volumeKeeper.raiseIfLow()
     }
 
     override fun onPause() {
@@ -423,21 +434,70 @@ class HomeActivity : AppCompatActivity() {
 
     private fun bindWifi() {
         if (!::binding.isInitialized || wifiRestarting) return
-        val on = WifiLink.shownOn(wifiControl.radioOn())
-        val ink = ContextCompat.getColor(this, if (on) R.color.on_danger else R.color.text_primary)
-        binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
-            if (on) ink else ContextCompat.getColor(this, R.color.danger),
+        val radio = wifiControl.radioOn()
+        val working = wifiControl.working()
+        val symbol = resources.getDimensionPixelSize(R.dimen.wifi_symbol)
+        val bannerIcon = resources.getDimensionPixelSize(R.dimen.tap_min) / 2
+        binding.wifiIcon.layoutParams = LinearLayout.LayoutParams(
+            if (working) symbol else bannerIcon,
+            if (working) symbol else bannerIcon,
         )
-        binding.wifiMessage.isVisible = true
-        binding.wifiMessage.setTextColor(ink)
-        binding.wifiMessage.setText(if (on) R.string.wifi_on else R.string.wifi_off)
+        binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (working) R.color.wifi_on else R.color.danger),
+        )
+        binding.wifiMessage.isVisible = !working
+        if (!working) {
+            binding.wifiMessage.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            binding.wifiMessage.setText(
+                if (radio) R.string.wifi_not_connected else R.string.wifi_off,
+            )
+        }
         binding.wifiStatus.isClickable = true
         binding.wifiStatus.contentDescription = getString(
-            if (on) R.string.wifi_on_cd else R.string.wifi_off_cd,
+            when {
+                working -> R.string.wifi_on_cd
+                radio -> R.string.wifi_not_connected
+                else -> R.string.wifi_off_cd
+            },
         )
-        binding.wifiStatus.setBackgroundResource(
-            if (on) R.drawable.bg_wifi_on else R.drawable.bg_banner,
+        val width = if (working) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
+        if (binding.wifiStatus.layoutParams.width != width) {
+            binding.wifiStatus.layoutParams = binding.wifiStatus.layoutParams.apply { this.width = width }
+        }
+        binding.wifiStatus.minimumHeight = if (working) symbol else resources.getDimensionPixelSize(R.dimen.tap_min)
+        if (working) {
+            binding.wifiStatus.background = null
+        } else {
+            binding.wifiStatus.setBackgroundResource(R.drawable.bg_banner)
+        }
+    }
+
+    private val volumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            volumeKeeper.raiseIfLow()
+        }
+    }
+
+    private fun watchVolume() {
+        volumeKeeper.raiseIfLow()
+        if (volumeReceiverOn) return
+        ContextCompat.registerReceiver(
+            this,
+            volumeReceiver,
+            IntentFilter(FullVolume.CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        volumeReceiverOn = true
+    }
+
+    private fun stopWatchingVolume() {
+        if (!volumeReceiverOn) return
+        try {
+            unregisterReceiver(volumeReceiver)
+        } catch (e: IllegalArgumentException) {
+            // Already removed.
+        }
+        volumeReceiverOn = false
     }
 
     private fun toggleWifi() {
