@@ -109,6 +109,29 @@
             android:textSize="@dimen/text_subtitle" />
 
         <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/reset_volume_to_max"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_card"
+            android:checked="true"
+            android:minHeight="@dimen/tap_min"
+            android:padding="16dp"
+            android:text="@string/reset_volume_to_max"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_body"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/reset_volume_to_max_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/reset_volume_to_max_note"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_subtitle" />
+
+        <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/show_switch_launcher"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

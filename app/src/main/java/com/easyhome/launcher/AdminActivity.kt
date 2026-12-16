@@ -66,6 +66,10 @@ class AdminActivity : AppCompatActivity() {
         binding.showSwitchLauncher.setOnCheckedChangeListener { _, checked ->
             options.setShowSwitchLauncher(checked)
         }
+        binding.resetVolumeToMax.isChecked = options.resetVolumeToMax()
+        binding.resetVolumeToMax.setOnCheckedChangeListener { _, checked ->
+            options.setResetVolumeToMax(checked)
+        }
     }
 
     override fun onResume() {

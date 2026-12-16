@@ -20,7 +20,8 @@ object FullVolume {
      * alone so raising it does not clear silent mode. Media is unchanged by
      * the Sound off button itself.
      */
-    fun streamsToRaise(leaveRingAlone: Boolean): IntArray {
+    fun streamsToRaise(leaveRingAlone: Boolean, resetToMax: Boolean = true): IntArray {
+        if (!resetToMax) return IntArray(0)
         if (!leaveRingAlone) return streams
         return intArrayOf(MEDIA, ALARM, CALL)
     }

@@ -88,6 +88,8 @@
     <string name="settings_app">Settings</string>
     <string name="all_apps_tile">All apps</string>
     <string name="all_apps_open_hint">Tap Open to start an app.</string>
+    <string name="reset_volume_to_max">Reset volume to maximum</string>
+    <string name="reset_volume_to_max_note">On by default. If media, ring, alarm, or call volume is turned down, Easy Home puts it back to 100%. Turn this off to leave the volume as it is. Sound off still keeps the phone silent.</string>
     <string name="show_switch_launcher">Show switch launcher button</string>
     <string name="show_switch_launcher_note">While admin is unlocked, adds a Switch launcher icon on the home screen. It opens the phone list of home apps.</string>
     <string name="switch_launcher">Switch launcher</string>

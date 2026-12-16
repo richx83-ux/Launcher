@@ -18,4 +18,10 @@ class FullVolumeTest {
         assertEquals(listOf(3, 2, 4, 0), FullVolume.streamsToRaise(leaveRingAlone = false).toList())
         assertEquals(listOf(3, 4, 0), FullVolume.streamsToRaise(leaveRingAlone = true).toList())
     }
+
+    @Test
+    fun offDoesNotRaiseAnyStream() {
+        assertEquals(emptyList<Int>(), FullVolume.streamsToRaise(leaveRingAlone = false, resetToMax = false).toList())
+        assertEquals(emptyList<Int>(), FullVolume.streamsToRaise(leaveRingAlone = true, resetToMax = false).toList())
+    }
 }
