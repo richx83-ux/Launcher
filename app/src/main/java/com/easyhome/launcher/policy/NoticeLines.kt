@@ -1,10 +1,18 @@
 package com.easyhome.launcher.policy
 
 /**
- * What the home screen says under the clock.
- * A ringing call comes first. Unread WhatsApp is the other line.
+ * Which notice the home screen should open.
+ * A ringing call comes first. Unread WhatsApp is the other one.
  */
 object NoticeLines {
+    enum class Kind { CALL, WHATSAPP }
+
+    data class Pick(
+        val kind: Kind,
+        val packageName: String,
+        val name: String?,
+        val index: Int,
+    )
     const val WHATSAPP = "com.whatsapp"
     const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
 
@@ -38,6 +46,25 @@ object NoticeLines {
         val whatsAppNames: List<String>,
         val whatsAppSummary: Boolean,
     )
+
+    /** The one notice a tap should open. Nothing when the shade has neither. */
+    fun pick(notices: List<Posted>): Pick? {
+        val callAt = notices.indexOfFirst { isRinging(it) }
+        if (callAt >= 0) {
+            val notice = notices[callAt]
+            return Pick(Kind.CALL, notice.packageName, callerName(notice), callAt)
+        }
+        val named = notices.indexOfFirst { whatsAppName(it) != null }
+        if (named >= 0) {
+            val notice = notices[named]
+            return Pick(Kind.WHATSAPP, notice.packageName, whatsAppName(notice), named)
+        }
+        val unread = notices.indexOfFirst { isUnreadWhatsApp(it) }
+        if (unread >= 0) {
+            return Pick(Kind.WHATSAPP, notices[unread].packageName, null, unread)
+        }
+        return null
+    }
 
     fun from(notices: List<Posted>): Feed {
         val ringing = notices.firstOrNull { isRinging(it) }

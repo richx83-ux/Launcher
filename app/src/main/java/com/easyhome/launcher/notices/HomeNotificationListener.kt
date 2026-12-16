@@ -61,7 +61,7 @@ class HomeNotificationListener : NotificationListenerService() {
             null
         }
         if (active != null) {
-            NoticeBoard.replace(active.map { posted(it) })
+            NoticeBoard.replace(active.map { incoming(it) })
         }
         if (connectReadsLeft > 0 && active.isNullOrEmpty()) {
             connectReadsLeft -= 1
@@ -70,6 +70,15 @@ class HomeNotificationListener : NotificationListenerService() {
             connectReadsLeft = 0
             handler.removeCallbacksAndMessages(null)
         }
+    }
+
+    private fun incoming(sbn: StatusBarNotification): NoticeBoard.Incoming {
+        val notification = sbn.notification
+        return NoticeBoard.Incoming(
+            posted = posted(sbn),
+            content = notification.contentIntent,
+            fullScreen = notification.fullScreenIntent,
+        )
     }
 
     private fun posted(sbn: StatusBarNotification): NoticeLines.Posted {

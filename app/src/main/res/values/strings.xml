@@ -67,7 +67,7 @@
     <string name="notice_whatsapp_many">New WhatsApp messages</string>
     <string name="notice_access">Allow call and WhatsApp alerts</string>
     <string name="notice_access_on">Call and WhatsApp alerts are on</string>
-    <string name="notice_access_note">Turn this on once. Android asks for notification access. The home screen can then show “Name is ringing” and a new WhatsApp under the clock.</string>
+    <string name="notice_access_note">Turn this on once. Android asks for notification access. The home screen can then show a large icon for a ringing call or a new WhatsApp.</string>
     <string name="admin_home_heading">On the home screen</string>
     <string name="pin_to_home">Pin to home</string>
     <string name="remove_from_home">Remove from home</string>

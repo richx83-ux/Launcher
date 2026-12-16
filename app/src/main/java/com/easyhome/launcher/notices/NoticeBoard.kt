@@ -1,10 +1,25 @@
 package com.easyhome.launcher.notices
 
+import android.app.PendingIntent
 import com.easyhome.launcher.policy.NoticeLines
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** Latest call and WhatsApp lines for the home screen. */
+/** Latest call or WhatsApp notice for the home screen, and how to open it. */
 object NoticeBoard {
+    data class Incoming(
+        val posted: NoticeLines.Posted,
+        val content: PendingIntent? = null,
+        val fullScreen: PendingIntent? = null,
+    )
+
+    data class Spotlight(
+        val kind: NoticeLines.Kind,
+        val packageName: String,
+        val name: String?,
+        val content: PendingIntent?,
+        val fullScreen: PendingIntent?,
+    )
+
     private val listeners = CopyOnWriteArrayList<(NoticeLines.Feed) -> Unit>()
 
     @Volatile
@@ -16,8 +31,24 @@ object NoticeBoard {
     )
         private set
 
-    fun replace(notices: List<NoticeLines.Posted>) {
-        val next = NoticeLines.from(notices)
+    @Volatile
+    var spotlight: Spotlight? = null
+        private set
+
+    fun replace(incoming: List<Incoming>) {
+        val posted = incoming.map { it.posted }
+        val next = NoticeLines.from(posted)
+        val chosen = NoticeLines.pick(posted)
+        spotlight = chosen?.let { pick ->
+            val source = incoming.getOrNull(pick.index)
+            Spotlight(
+                kind = pick.kind,
+                packageName = pick.packageName,
+                name = pick.name,
+                content = source?.content,
+                fullScreen = source?.fullScreen,
+            )
+        }
         feed = next
         listeners.forEach { it(next) }
     }

@@ -173,6 +173,54 @@ class NoticeLinesTest {
     }
 
     @Test
+    fun noNoticeLeavesTheMiddleEmpty() {
+        assertNull(NoticeLines.pick(emptyList()))
+    }
+
+    @Test
+    fun whatsAppIsTheIconWhenNobodyIsRinging() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "Doreen Stafford",
+                    text = "Hello",
+                    channelId = "individual_chat_defaults_13",
+                    count = 2,
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.WHATSAPP, pick?.kind)
+        assertEquals("Doreen Stafford", pick?.name)
+        assertEquals(0, pick?.index)
+    }
+
+    @Test
+    fun aRingingCallReplacesTheWhatsAppIcon() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "Doreen Stafford",
+                    text = "Hello",
+                ),
+                notice(
+                    packageName = "com.android.dialer",
+                    category = "call",
+                    title = "Ada Lovelace",
+                    text = "Incoming call",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.CALL, pick?.kind)
+        assertEquals("Ada Lovelace", pick?.name)
+        assertEquals("com.android.dialer", pick?.packageName)
+        assertEquals(1, pick?.index)
+    }
+
+    @Test
     fun bundledWhatsAppWithoutNamesIsASummary() {
         val feed = NoticeLines.from(
             listOf(

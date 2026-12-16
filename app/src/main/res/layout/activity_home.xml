@@ -90,19 +90,6 @@
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/home_notices"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:maxLines="3"
-            android:textAlignment="center"
-            android:textColor="@color/primary"
-            android:textSize="@dimen/text_day"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
             android:id="@+id/day_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -159,6 +146,19 @@
             android:textColor="@color/text_primary"
             android:textSize="@dimen/text_body"
             android:textStyle="bold"
+            android:visibility="gone" />
+
+        <com.easyhome.launcher.ui.NoticeIconView
+            android:id="@+id/notice_icon"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/bg_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:padding="36dp"
+            android:scaleType="fitCenter"
             android:visibility="gone" />
 
         <LinearLayout
