@@ -20,9 +20,9 @@ import android.view.DragEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
+import androidx.core.view.ViewCompat
 import android.widget.EditText
 import android.widget.ImageView
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -43,13 +43,17 @@ import com.easyhome.launcher.apps.VolumeKeeper
 import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
+import com.easyhome.launcher.notices.NoticeBoard
 import com.easyhome.launcher.policy.ClockAdminGesture
-import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.FullVolume
+import com.easyhome.launcher.policy.HomeChrome
+import com.easyhome.launcher.policy.HomeDateLine
+import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.HomeDensity
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
+import com.easyhome.launcher.ui.StatusBarChrome
 import com.easyhome.launcher.ui.launchExternal
 import java.util.Calendar
 
@@ -60,6 +64,8 @@ class HomeActivity : AppCompatActivity() {
     private val wifiControl by lazy { WifiControl(this) }
     private val volumeKeeper by lazy { VolumeKeeper(this) }
     private var volumeReceiverOn = false
+    private var stopNotices: (() -> Unit)? = null
+    private var chromePosted = false
     private var holdArmed = false
     private var tapCount = 0
     private var lastTapUptime = 0L
@@ -91,12 +97,36 @@ class HomeActivity : AppCompatActivity() {
         binding.clock.setOnTouchListener { _, event -> onClockTouch(event, countTaps = true) }
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
         binding.wifiStatus.setOnClickListener { toggleWifi() }
+        binding.wifiSymbol.setOnClickListener { toggleWifi() }
         watchVolume()
+        stopNotices = NoticeBoard.watch { feed ->
+            runOnUiThread {
+                if (!isDestroyed && ::binding.isInitialized) bindNotices(feed)
+            }
+        }
+        @Suppress("DEPRECATION")
+        window.decorView.setOnSystemUiVisibilityChangeListener { visibility ->
+            if (!HomeChrome.hidesStatusBar(AdminSession.unlocked)) return@setOnSystemUiVisibilityChangeListener
+            if (visibility and View.SYSTEM_UI_FLAG_FULLSCREEN != 0 || chromePosted) return@setOnSystemUiVisibilityChangeListener
+            chromePosted = true
+            window.decorView.post {
+                chromePosted = false
+                if (HomeChrome.hidesStatusBar(AdminSession.unlocked)) applyChrome()
+            }
+        }
+        applyChrome()
     }
 
     override fun onDestroy() {
+        stopNotices?.invoke()
+        stopNotices = null
         stopWatchingVolume()
         super.onDestroy()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyChrome()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -112,6 +142,8 @@ class HomeActivity : AppCompatActivity() {
         bindIcons()
         watchWifi()
         volumeKeeper.raiseIfLow()
+        applyChrome()
+        bindNotices(NoticeBoard.feed)
     }
 
     override fun onPause() {
@@ -186,6 +218,7 @@ class HomeActivity : AppCompatActivity() {
                     HomeCell.Exit -> bindAction(item, R.string.exit_admin, R.drawable.ic_exit) {
                         AdminSession.leave()
                         bindIcons()
+                        applyChrome()
                     }
                     HomeCell.Switch -> bindAction(item, R.string.switch_launcher, R.drawable.ic_switch) {
                         launchExternal(PackageActions.homeSettings())
@@ -436,40 +469,49 @@ class HomeActivity : AppCompatActivity() {
         if (!::binding.isInitialized || wifiRestarting) return
         val radio = wifiControl.radioOn()
         val working = wifiControl.working()
-        val symbol = resources.getDimensionPixelSize(R.dimen.wifi_symbol)
-        val bannerIcon = resources.getDimensionPixelSize(R.dimen.tap_min) / 2
-        binding.wifiIcon.layoutParams = LinearLayout.LayoutParams(
-            if (working) symbol else bannerIcon,
-            if (working) symbol else bannerIcon,
+        binding.wifiSymbol.isVisible = working
+        binding.wifiSymbol.isClickable = working
+        binding.wifiSymbol.imageTintList = android.content.res.ColorStateList.valueOf(
+            ContextCompat.getColor(this, R.color.wifi_on),
         )
-        binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
-            ContextCompat.getColor(this, if (working) R.color.wifi_on else R.color.danger),
-        )
-        binding.wifiMessage.isVisible = !working
+        binding.wifiStatus.isVisible = !working
+        binding.wifiStatus.isClickable = !working
         if (!working) {
-            binding.wifiMessage.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-            binding.wifiMessage.setText(
-                if (radio) R.string.wifi_not_connected else R.string.wifi_off,
+            binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.danger),
             )
-        }
-        binding.wifiStatus.isClickable = true
-        binding.wifiStatus.contentDescription = getString(
-            when {
-                working -> R.string.wifi_on_cd
-                radio -> R.string.wifi_not_connected
-                else -> R.string.wifi_off_cd
-            },
-        )
-        val width = if (working) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
-        if (binding.wifiStatus.layoutParams.width != width) {
-            binding.wifiStatus.layoutParams = binding.wifiStatus.layoutParams.apply { this.width = width }
-        }
-        binding.wifiStatus.minimumHeight = if (working) symbol else resources.getDimensionPixelSize(R.dimen.tap_min)
-        if (working) {
-            binding.wifiStatus.background = null
-        } else {
+            binding.wifiMessage.isVisible = true
+            binding.wifiMessage.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            binding.wifiMessage.setText(if (radio) R.string.wifi_not_connected else R.string.wifi_off)
+            binding.wifiStatus.contentDescription = getString(
+                if (radio) R.string.wifi_not_connected else R.string.wifi_off_cd,
+            )
             binding.wifiStatus.setBackgroundResource(R.drawable.bg_banner)
         }
+    }
+
+    private fun bindNotices(feed: NoticeLines.Feed) {
+        if (!::binding.isInitialized) return
+        val lines = ArrayList<String>(2)
+        if (feed.ringing) {
+            lines += if (feed.ringingName.isNullOrBlank()) {
+                getString(R.string.notice_ringing_unknown)
+            } else {
+                getString(R.string.notice_ringing, feed.ringingName)
+            }
+        }
+        when {
+            feed.whatsAppNames.size == 1 -> lines += getString(R.string.notice_whatsapp, feed.whatsAppNames[0])
+            feed.whatsAppNames.size > 1 || feed.whatsAppSummary -> lines += getString(R.string.notice_whatsapp_many)
+        }
+        binding.homeNotices.isVisible = lines.isNotEmpty()
+        binding.homeNotices.text = lines.joinToString("\n")
+    }
+
+    private fun applyChrome() {
+        StatusBarChrome.apply(window, AdminSession.unlocked)
+        binding.homeScroll.fitsSystemWindows = AdminSession.unlocked
+        ViewCompat.requestApplyInsets(binding.homeScroll)
     }
 
     private val volumeReceiver = object : BroadcastReceiver() {
@@ -505,6 +547,7 @@ class HomeActivity : AppCompatActivity() {
         val wantOn = !wifiControl.radioOn()
         wifiRestarting = true
         binding.wifiStatus.isClickable = false
+        binding.wifiSymbol.isClickable = false
         wifiControl.applySilently(wantOn) { radioNow ->
             handler.post {
                 wifiRestarting = false
@@ -540,6 +583,7 @@ class HomeActivity : AppCompatActivity() {
                     AdminSession.unlock()
                     dialog.dismiss()
                     bindIcons()
+                    applyChrome()
                 } else {
                     error.isVisible = true
                     input.text?.clear()

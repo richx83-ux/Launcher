@@ -91,6 +91,23 @@
                 android:text="@string/open_home_settings" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/notice_access"
+            style="@style/Widget.EasyHome.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/notice_access" />
+
+        <TextView
+            android:id="@+id/notice_access_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/notice_access_note"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_subtitle" />
+
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/show_switch_launcher"
             android:layout_width="match_parent"

@@ -14,6 +14,7 @@ import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.databinding.ActivityAdminBinding
+import com.easyhome.launcher.notices.NoticeAccess
 import com.easyhome.launcher.databinding.ItemAppCardBinding
 import com.easyhome.launcher.ui.CardBinder
 import com.easyhome.launcher.ui.launchExternal
@@ -55,6 +56,9 @@ class AdminActivity : AppCompatActivity() {
             AdminSession.leave()
             finish()
         }
+        binding.noticeAccess.setOnClickListener {
+            launchExternal(NoticeAccess.settings())
+        }
         val options = LauncherOptionsStore(this)
         binding.showSwitchLauncher.isChecked = options.showSwitchLauncher()
         binding.showSwitchLauncher.setOnCheckedChangeListener { _, checked ->
@@ -67,6 +71,14 @@ class AdminActivity : AppCompatActivity() {
         if (!requireAdmin()) return
         bindHomeRole()
         bindPins()
+        bindNoticeAccess()
+    }
+
+    private fun bindNoticeAccess() {
+        val on = NoticeAccess.allowed(this)
+        binding.noticeAccess.text = getString(
+            if (on) R.string.notice_access_on else R.string.notice_access,
+        )
     }
 
     private fun bindHomeRole() {
