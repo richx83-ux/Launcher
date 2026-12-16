@@ -51,6 +51,8 @@ import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.apps.RingerControl
+import com.easyhome.launcher.apps.SoundOffAlarm
+import com.easyhome.launcher.apps.SoundOffSchedule
 import com.easyhome.launcher.apps.TileSizeStore
 import com.easyhome.launcher.apps.VolumeKeeper
 import com.easyhome.launcher.apps.WifiControl
@@ -65,6 +67,7 @@ import com.easyhome.launcher.policy.HomeGrid
 import com.easyhome.launcher.policy.LabelFit
 import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.RingerSwitch
+import com.easyhome.launcher.policy.SoundOffDuration
 import com.easyhome.launcher.policy.SwipeLock
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
@@ -81,6 +84,9 @@ class HomeActivity : AppCompatActivity() {
     private val wifiControl by lazy { WifiControl(this) }
     private val volumeKeeper by lazy { VolumeKeeper(this) }
     private val ringerControl by lazy { RingerControl(this) }
+    private val soundOffSchedule by lazy { SoundOffSchedule(this) }
+    private val soundOffAlarm by lazy { SoundOffAlarm(this) }
+    private var soundOffDialog: AlertDialog? = null
     private var volumeReceiverOn = false
     private var ringerReceiverOn = false
     private var screenReceiverOn = false
@@ -148,6 +154,8 @@ class HomeActivity : AppCompatActivity() {
         stopWatchingVolume()
         stopWatchingRinger()
         stopWatchingScreen()
+        soundOffDialog?.dismiss()
+        soundOffDialog = null
         stopWatchingBattery()
         super.onDestroy()
     }
@@ -166,6 +174,7 @@ class HomeActivity : AppCompatActivity() {
         applySwipeLock()
         watchWifi()
         volumeKeeper.raiseIfLow()
+        restoreSoundIfTimerEnded()
         bindSound()
         bindNotices(NoticeBoard.feed)
         applyChrome()
@@ -880,10 +889,7 @@ class HomeActivity : AppCompatActivity() {
         button.foreground = styled.getDrawable(0)
         styled.recycle()
         button.tag = HomePins.SOUND_OFF
-        button.setOnClickListener {
-            ringerControl.toggle()
-            bindSound()
-        }
+        button.setOnClickListener { onSoundOffTap() }
         if (AdminSession.unlocked) {
             button.setOnLongClickListener { view -> startIconDrag(view, HomePins.SOUND_OFF) }
             button.setOnDragListener { view, event -> onIconDrag(view, event) }
@@ -891,6 +897,66 @@ class HomeActivity : AppCompatActivity() {
         soundButton = button
         bindSound()
         return button
+    }
+
+    private fun onSoundOffTap() {
+        if (RingerSwitch.silentOn(ringerControl.mode())) {
+            soundOffAlarm.cancel()
+            soundOffSchedule.clear()
+            ringerControl.setMode(RingerSwitch.NORMAL)
+            bindSound()
+            return
+        }
+        askSoundOffDuration()
+    }
+
+    private fun askSoundOffDuration() {
+        if (isFinishing || soundOffDialog?.isShowing == true) return
+        val view = layoutInflater.inflate(R.layout.dialog_sound_off, null)
+        val dialog = AlertDialog.Builder(this).setView(view).create()
+        view.findViewById<View>(R.id.sound_off_hour).setOnClickListener {
+            dialog.dismiss()
+            startSoundOff(SoundOffDuration.Choice.HOUR)
+        }
+        view.findViewById<View>(R.id.sound_off_3_hours).setOnClickListener {
+            dialog.dismiss()
+            startSoundOff(SoundOffDuration.Choice.HOURS_3)
+        }
+        view.findViewById<View>(R.id.sound_off_8_hours).setOnClickListener {
+            dialog.dismiss()
+            startSoundOff(SoundOffDuration.Choice.HOURS_8)
+        }
+        view.findViewById<View>(R.id.sound_off_until).setOnClickListener {
+            dialog.dismiss()
+            startSoundOff(SoundOffDuration.Choice.UNTIL_OFF)
+        }
+        view.findViewById<View>(R.id.sound_off_close).setOnClickListener { dialog.dismiss() }
+        soundOffDialog = dialog
+        dialog.setOnDismissListener { if (soundOffDialog === dialog) soundOffDialog = null }
+        dialog.show()
+    }
+
+    private fun startSoundOff(choice: SoundOffDuration.Choice) {
+        ringerControl.setMode(RingerSwitch.SILENT)
+        val ends = SoundOffDuration.endsAt(choice, System.currentTimeMillis())
+        if (ends == null) {
+            soundOffAlarm.cancel()
+            soundOffSchedule.clear()
+        } else {
+            soundOffSchedule.save(ends)
+            soundOffAlarm.schedule(ends)
+        }
+        bindSound()
+    }
+
+    private fun restoreSoundIfTimerEnded() {
+        val ends = soundOffSchedule.endsAt() ?: return
+        if (!SoundOffDuration.due(ends, System.currentTimeMillis())) return
+        soundOffAlarm.cancel()
+        soundOffSchedule.clear()
+        if (RingerSwitch.silentOn(ringerControl.mode())) {
+            ringerControl.setMode(RingerSwitch.NORMAL)
+        }
     }
 
     private fun bindSound() {

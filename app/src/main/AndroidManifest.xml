@@ -126,6 +126,14 @@
         </activity>
 
         <receiver
+            android:name=".apps.SoundOffReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.easyhome.launcher.SOUND_OFF_ENDED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".InstallShortcutReceiver"
             android:exported="true">
             <intent-filter>

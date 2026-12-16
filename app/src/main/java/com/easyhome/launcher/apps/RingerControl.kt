@@ -20,9 +20,13 @@ class RingerControl(context: Context) {
     }
 
     fun toggle() {
+        setMode(RingerSwitch.next(mode()))
+    }
+
+    fun setMode(mode: Int) {
         val am = audio ?: return
         try {
-            am.ringerMode = RingerSwitch.next(mode())
+            am.ringerMode = mode
         } catch (e: SecurityException) {
             // This phone refused the ringer change.
         } catch (e: RuntimeException) {

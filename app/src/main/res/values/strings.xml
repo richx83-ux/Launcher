@@ -45,6 +45,11 @@
     <string name="wifi_turned_off">Wi-Fi is off</string>
     <string name="wifi_failed">Wi-Fi did not change</string>
     <string name="sound_off">Sound off</string>
+    <string name="sound_off_how_long">How long should sound stay off?</string>
+    <string name="sound_off_hour">1 hour</string>
+    <string name="sound_off_3_hours">3 hours</string>
+    <string name="sound_off_8_hours">8 hours</string>
+    <string name="sound_off_until">Until it is turned off</string>
     <string name="sound_off_silent_cd">Sound off. The phone is silent. Tap to turn sound on</string>
     <string name="sound_off_normal_cd">Sound off. Sound is on. Tap to silence the ringer</string>
     <string name="tile_use_half">Use half height</string>
