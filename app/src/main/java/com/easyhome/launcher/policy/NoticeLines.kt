@@ -5,7 +5,7 @@ package com.easyhome.launcher.policy
  * A ringing call comes first. Unread WhatsApp is the other one.
  */
 object NoticeLines {
-    enum class Kind { CALL, WHATSAPP }
+    enum class Kind { CALL, MISSED, WHATSAPP }
 
     data class Pick(
         val kind: Kind,
@@ -54,6 +54,11 @@ object NoticeLines {
             val notice = notices[callAt]
             return Pick(Kind.CALL, notice.packageName, callerName(notice), callAt)
         }
+        val missedAt = notices.indexOfFirst { isMissedCall(it) }
+        if (missedAt >= 0) {
+            val notice = notices[missedAt]
+            return Pick(Kind.MISSED, notice.packageName, callerName(notice), missedAt)
+        }
         val named = notices.indexOfFirst { whatsAppName(it) != null }
         if (named >= 0) {
             val notice = notices[named]
@@ -87,6 +92,14 @@ object NoticeLines {
         return false
     }
 
+    private fun isMissedCall(notice: Posted): Boolean {
+        if (notice.groupSummary || isRinging(notice)) return false
+        if (notice.category == "msg" || notice.category == "message") return false
+        if (notice.category == "missed_call") return true
+        val blob = blob(notice)
+        return "missed" in blob && "call" in blob
+    }
+
     private fun callerName(notice: Posted): String? {
         val title = notice.title?.trim().orEmpty()
         if (title.isNotEmpty() && title.lowercase() !in genericTitles) return title
@@ -99,7 +112,7 @@ object NoticeLines {
      * count must not hide it. A call is not a chat.
      */
     private fun isUnreadWhatsApp(notice: Posted): Boolean {
-        if (!isWhatsApp(notice.packageName) || isRinging(notice)) return false
+        if (!isWhatsApp(notice.packageName) || isRinging(notice) || isMissedCall(notice)) return false
         if (notice.category == "msg" || notice.category == "message") return true
         if (notice.groupSummary || notice.ongoing || notice.count > 0) return true
         if (notice.channelId?.contains("chat") == true) return true

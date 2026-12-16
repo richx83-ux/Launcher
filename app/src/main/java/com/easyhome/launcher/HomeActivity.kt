@@ -700,46 +700,53 @@ class HomeActivity : AppCompatActivity() {
         if (spot == null) {
             icon.isVisible = false
             icon.setOnClickListener(null)
-            icon.setImageDrawable(null)
+            binding.noticeGlyph.setImageDrawable(null)
+            binding.noticeLabel.text = ""
             return
         }
-        val call = spot.kind == NoticeLines.Kind.CALL
+        val call = spot.kind == NoticeLines.Kind.CALL || spot.kind == NoticeLines.Kind.MISSED
+        val label = noticeLabel(spot)
         icon.isVisible = true
         icon.setBackgroundResource(if (call) R.drawable.bg_button_danger else R.drawable.bg_card)
-        icon.imageTintList = if (call) {
+        icon.contentDescription = label
+        binding.noticeLabel.text = label
+        binding.noticeLabel.setTextColor(
+            ContextCompat.getColor(this, if (call) R.color.on_danger else R.color.text_primary),
+        )
+        binding.noticeGlyph.imageTintList = if (call) {
             android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.on_danger))
         } else {
             null
         }
-        icon.setImageDrawable(
+        binding.noticeGlyph.setImageDrawable(
             if (call) {
                 ContextCompat.getDrawable(this, R.drawable.ic_phone)
             } else {
                 iconFor(spot.packageName) ?: ContextCompat.getDrawable(this, R.drawable.ic_chat)
             },
         )
-        icon.contentDescription = when (spot.kind) {
+        icon.setOnClickListener { openNotice() }
+    }
+
+    private fun noticeLabel(spot: NoticeBoard.Spotlight): String {
+        return when (spot.kind) {
             NoticeLines.Kind.CALL -> if (spot.name.isNullOrBlank()) {
                 getString(R.string.notice_ringing_unknown)
             } else {
                 getString(R.string.notice_ringing, spot.name)
             }
-            NoticeLines.Kind.WHATSAPP -> when {
-                feed.whatsAppNames.size == 1 -> getString(R.string.notice_whatsapp, feed.whatsAppNames[0])
-                else -> getString(R.string.notice_whatsapp_many)
-            }
+            NoticeLines.Kind.MISSED -> getString(R.string.notice_missed_call)
+            NoticeLines.Kind.WHATSAPP -> getString(R.string.notice_new_messages)
         }
-        icon.setOnClickListener { openNotice() }
     }
 
     private fun openNotice() {
         val spot = NoticeBoard.spotlight ?: return
         val pending = spot.content ?: spot.fullScreen
         if (pending != null && sendPending(pending)) return
-        val launch = if (spot.kind == NoticeLines.Kind.WHATSAPP) {
-            packageManager.getLaunchIntentForPackage(spot.packageName)
-        } else {
-            Intent(Intent.ACTION_DIAL)
+        val launch = when (spot.kind) {
+            NoticeLines.Kind.WHATSAPP -> packageManager.getLaunchIntentForPackage(spot.packageName)
+            NoticeLines.Kind.CALL, NoticeLines.Kind.MISSED -> Intent(Intent.ACTION_DIAL)
         }
         launchExternal(launch)
     }

@@ -157,9 +157,34 @@
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground"
-            android:padding="36dp"
-            android:scaleType="fitCenter"
-            android:visibility="gone" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="28dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/notice_glyph"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/notice_label"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:maxLines="2"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold"
+                app:autoSizeMaxTextSize="@dimen/text_day"
+                app:autoSizeMinTextSize="18sp"
+                app:autoSizeStepGranularity="1sp"
+                app:autoSizeTextType="uniform" />
+        </com.easyhome.launcher.ui.NoticeIconView>
 
         <LinearLayout
             android:id="@+id/home_icons"

@@ -178,6 +178,80 @@ class NoticeLinesTest {
     }
 
     @Test
+    fun missedCallIsItsOwnNotice() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = "com.google.android.dialer",
+                    category = "missed_call",
+                    title = "Ada Lovelace",
+                    text = "Missed call",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.MISSED, pick?.kind)
+        assertEquals("Ada Lovelace", pick?.name)
+    }
+
+    @Test
+    fun ringingWinsOverAMissedCall() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = "com.android.dialer",
+                    category = "missed_call",
+                    title = "Ada Lovelace",
+                    text = "Missed call",
+                ),
+                notice(
+                    packageName = "com.android.dialer",
+                    category = "call",
+                    title = "Grace Hopper",
+                    text = "Incoming call",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.CALL, pick?.kind)
+        assertEquals("Grace Hopper", pick?.name)
+    }
+
+    @Test
+    fun aChatThatMentionsAMissedCallStaysWhatsApp() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "Doreen Stafford",
+                    text = "I missed your call",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.WHATSAPP, pick?.kind)
+    }
+
+    @Test
+    fun missedCallWinsOverWhatsApp() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "Doreen Stafford",
+                    text = "Hello",
+                ),
+                notice(
+                    packageName = "com.android.dialer",
+                    category = "call",
+                    title = "Ada Lovelace",
+                    text = "Missed call",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.MISSED, pick?.kind)
+    }
+
+    @Test
     fun whatsAppIsTheIconWhenNobodyIsRinging() {
         val pick = NoticeLines.pick(
             listOf(

@@ -63,6 +63,8 @@
     <string name="plug_in_to_charge">Plug in to charge</string>
     <string name="notice_ringing">%1$s is ringing</string>
     <string name="notice_ringing_unknown">Someone is ringing</string>
+    <string name="notice_missed_call">Missed call</string>
+    <string name="notice_new_messages">New messages</string>
     <string name="notice_whatsapp">New WhatsApp from %1$s</string>
     <string name="notice_whatsapp_many">New WhatsApp messages</string>
     <string name="notice_access">Allow call and WhatsApp alerts</string>
