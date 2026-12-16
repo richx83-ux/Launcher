@@ -15,6 +15,16 @@ object FullVolume {
 
     val streams: IntArray = intArrayOf(MEDIA, RING, ALARM, CALL)
 
+    /**
+     * Streams to push back to max. While the ringer is silent, ring is left
+     * alone so raising it does not clear silent mode. Media is unchanged by
+     * the Sound off button itself.
+     */
+    fun streamsToRaise(leaveRingAlone: Boolean): IntArray {
+        if (!leaveRingAlone) return streams
+        return intArrayOf(MEDIA, ALARM, CALL)
+    }
+
     /** The level to write. Already-max stays put so a listener does not loop. */
     fun level(current: Int, max: Int): Int {
         if (max <= 0 || current >= max) return current

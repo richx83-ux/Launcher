@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Outline
+import android.media.AudioManager
 import android.os.BatteryManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -22,6 +23,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnLayout
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -40,6 +42,7 @@ import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
+import com.easyhome.launcher.apps.RingerControl
 import com.easyhome.launcher.apps.VolumeKeeper
 import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityHomeBinding
@@ -50,6 +53,7 @@ import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.FullVolume
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.NoticeLines
+import com.easyhome.launcher.policy.RingerSwitch
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomeDensity
@@ -65,7 +69,9 @@ class HomeActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val wifiControl by lazy { WifiControl(this) }
     private val volumeKeeper by lazy { VolumeKeeper(this) }
+    private val ringerControl by lazy { RingerControl(this) }
     private var volumeReceiverOn = false
+    private var ringerReceiverOn = false
     private var stopNotices: (() -> Unit)? = null
     private var batteryReceiverOn = false
     private var holdArmed = false
@@ -100,7 +106,12 @@ class HomeActivity : AppCompatActivity() {
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
         binding.wifiStatus.setOnClickListener { onWifiBannerTap() }
         binding.wifiSymbol.setOnTouchListener { _, _ -> true }
+        binding.soundOff.setOnClickListener {
+            ringerControl.toggle()
+            bindSound()
+        }
         watchVolume()
+        watchRinger()
         watchBattery()
         stopNotices = NoticeBoard.watch { feed ->
             runOnUiThread {
@@ -119,6 +130,7 @@ class HomeActivity : AppCompatActivity() {
         stopNotices?.invoke()
         stopNotices = null
         stopWatchingVolume()
+        stopWatchingRinger()
         stopWatchingBattery()
         super.onDestroy()
     }
@@ -136,6 +148,7 @@ class HomeActivity : AppCompatActivity() {
         bindIcons()
         watchWifi()
         volumeKeeper.raiseIfLow()
+        bindSound()
         bindNotices(NoticeBoard.feed)
         applyChrome()
     }
@@ -178,6 +191,19 @@ class HomeActivity : AppCompatActivity() {
             if (LauncherOptionsStore(this).showSwitchLauncher()) cells += HomeCell.Switch
         }
         renderCells(cells)
+        binding.homeIcons.doOnLayout { sizeSoundButton() }
+    }
+
+    private fun sizeSoundButton() {
+        if (!::binding.isInitialized) return
+        val row = binding.homeIcons.getChildAt(0) as? LinearLayout ?: return
+        val tile = row.getChildAt(0) ?: return
+        val height = RingerSwitch.buttonHeight(tile.height)
+        if (height <= 0) return
+        val params = binding.soundOff.layoutParams ?: return
+        if (params.height == height) return
+        params.height = height
+        binding.soundOff.layoutParams = params
     }
 
     private fun renderCells(cells: List<HomeCell>) {
@@ -575,6 +601,48 @@ class HomeActivity : AppCompatActivity() {
             // Already removed.
         }
         volumeReceiverOn = false
+    }
+
+    private val ringerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            bindSound()
+        }
+    }
+
+    private fun watchRinger() {
+        if (ringerReceiverOn) return
+        ContextCompat.registerReceiver(
+            this,
+            ringerReceiver,
+            IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        ringerReceiverOn = true
+        bindSound()
+    }
+
+    private fun stopWatchingRinger() {
+        if (!ringerReceiverOn) return
+        try {
+            unregisterReceiver(ringerReceiver)
+        } catch (e: IllegalArgumentException) {
+            // Already removed.
+        }
+        ringerReceiverOn = false
+    }
+
+    private fun bindSound() {
+        if (!::binding.isInitialized) return
+        val silent = RingerSwitch.silentOn(ringerControl.mode())
+        binding.soundOff.setBackgroundResource(
+            if (silent) R.drawable.bg_button_danger else R.drawable.bg_card,
+        )
+        binding.soundOff.setTextColor(
+            ContextCompat.getColor(this, if (silent) R.color.on_danger else R.color.text_primary),
+        )
+        binding.soundOff.contentDescription = getString(
+            if (silent) R.string.sound_off_silent_cd else R.string.sound_off_normal_cd,
+        )
     }
 
     private fun onWifiBannerTap() {

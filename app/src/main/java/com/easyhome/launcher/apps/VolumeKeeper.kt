@@ -10,7 +10,12 @@ class VolumeKeeper(context: Context) {
 
     fun raiseIfLow() {
         val am = audio ?: return
-        for (stream in FullVolume.streams) {
+        val leaveRingAlone = try {
+            am.ringerMode == AudioManager.RINGER_MODE_SILENT
+        } catch (e: RuntimeException) {
+            false
+        }
+        for (stream in FullVolume.streamsToRaise(leaveRingAlone)) {
             val max = streamMax(am, stream)
             val current = streamNow(am, stream)
             val next = FullVolume.level(current, max)

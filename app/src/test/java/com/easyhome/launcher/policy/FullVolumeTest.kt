@@ -12,4 +12,10 @@ class FullVolumeTest {
         assertEquals(15, FullVolume.level(current = 15, max = 15))
         assertEquals(4, FullVolume.level(current = 4, max = 0))
     }
+
+    @Test
+    fun silentRingerLeavesRingVolumeAlone() {
+        assertEquals(listOf(3, 2, 4, 0), FullVolume.streamsToRaise(leaveRingAlone = false).toList())
+        assertEquals(listOf(3, 4, 0), FullVolume.streamsToRaise(leaveRingAlone = true).toList())
+    }
 }
