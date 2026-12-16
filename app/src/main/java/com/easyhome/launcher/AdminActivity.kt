@@ -16,6 +16,7 @@ import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.databinding.ActivityAdminBinding
 import com.easyhome.launcher.notices.NoticeAccess
 import com.easyhome.launcher.databinding.ItemAppCardBinding
+import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.ui.CardBinder
 import com.easyhome.launcher.ui.launchExternal
 import com.easyhome.launcher.ui.requireAdmin
@@ -105,6 +106,7 @@ class AdminActivity : AppCompatActivity() {
         val shown = pins.displayKeys(defaults)
         binding.pinList.removeAllViews()
         for (key in shown) {
+            if (key == HomePins.SOUND_OFF) continue
             val icon = shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
             val card = ItemAppCardBinding.inflate(layoutInflater, binding.pinList, true)
             val label = icon?.label ?: key

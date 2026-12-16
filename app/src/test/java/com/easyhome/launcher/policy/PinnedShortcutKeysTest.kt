@@ -28,6 +28,15 @@ class PinnedShortcutKeysTest {
         val key = PinnedShortcutKeys.key("com.whatsapp", "doreen")
         assertEquals(full, PinnedShortcutKeys.place(full, key))
         assertFalse(PinnedShortcutKeys.place(full, key).contains(key))
+        val withSound = listOf(HomePins.SOUND_OFF) + full
+        assertEquals(withSound, PinnedShortcutKeys.place(withSound, key))
+    }
+
+    @Test
+    fun placeStillFitsWhenSoundOffIsOnThePage() {
+        val home = listOf(HomePins.SOUND_OFF, "phone")
+        val key = PinnedShortcutKeys.key("com.whatsapp", "doreen")
+        assertEquals(home + key, PinnedShortcutKeys.place(home, key))
     }
 
     @Test

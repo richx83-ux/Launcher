@@ -27,7 +27,7 @@ object PinnedShortcutKeys {
      * A full page keeps the shortcut stored elsewhere so Admin can pin it later.
      */
     fun place(current: List<String>, key: String): List<String> {
-        if (key in current || current.size >= HomePins.MAX_HOME_ICONS) return current
+        if (key in current || HomePins.appCount(current) >= HomePins.MAX_HOME_ICONS) return current
         return current + key
     }
 

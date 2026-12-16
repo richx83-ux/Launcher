@@ -9,18 +9,42 @@ class HomePinsTest {
     @Test
     fun defaultsAreUsedUntilSomeoneCustomizes() {
         val defaults = listOf("phone", "contacts", "whatsapp", "camera", "gallery", "messages")
-        assertEquals(defaults, HomePins.displayKeys(stored = null, defaults = defaults))
+        assertEquals(
+            listOf(HomePins.SOUND_OFF) + defaults,
+            HomePins.displayKeys(stored = null, defaults = defaults),
+        )
     }
 
     @Test
-    fun anEmptySavedListStaysEmpty() {
-        assertEquals(emptyList<String>(), HomePins.displayKeys(stored = emptyList(), defaults = listOf("phone")))
+    fun anEmptySavedListKeepsSoundOff() {
+        assertEquals(
+            listOf(HomePins.SOUND_OFF),
+            HomePins.displayKeys(stored = emptyList(), defaults = listOf("phone")),
+        )
     }
 
     @Test
-    fun homePageStopsAtTwelve() {
+    fun homePageStopsAtTwelveAppsAndStillShowsSoundOff() {
         val many = (1..20).map { "pkg:app$it" }
-        assertEquals(12, HomePins.displayKeys(stored = many, defaults = emptyList()).size)
+        val shown = HomePins.displayKeys(stored = many, defaults = emptyList())
+        assertEquals(listOf(HomePins.SOUND_OFF) + many.take(12), shown)
+        assertEquals(12, HomePins.appCount(shown))
+    }
+
+    @Test
+    fun soundOffKeepsItsSavedSlotAndDoesNotUseAnAppSlot() {
+        val stored = listOf("phone", HomePins.SOUND_OFF, "camera") + (1..12).map { "pkg:app$it" }
+        val shown = HomePins.displayKeys(stored = stored, defaults = emptyList())
+        assertEquals(listOf("phone", HomePins.SOUND_OFF, "camera") + (1..10).map { "pkg:app$it" }, shown)
+        assertEquals(12, HomePins.appCount(shown))
+        assertEquals(
+            listOf("phone", "camera", HomePins.SOUND_OFF),
+            HomePins.moveKey(listOf("phone", HomePins.SOUND_OFF, "camera"), HomePins.SOUND_OFF, "camera"),
+        )
+        assertEquals(listOf("phone", HomePins.SOUND_OFF), HomePins.unpin(listOf("phone", HomePins.SOUND_OFF), HomePins.SOUND_OFF))
+        val full = listOf(HomePins.SOUND_OFF) + (1..12).map { "pkg:app$it" }
+        assertFalse(HomePins.canAdd(full, "pkg:extra"))
+        assertEquals(full, HomePins.pin(full, "pkg:extra"))
     }
 
     @Test
@@ -68,7 +92,7 @@ class HomePinsTest {
             "sc:com.whatsapp:doreen",
         )
         assertEquals(
-            listOf("phone", "contacts", "whatsapp", "camera", "sc:com.whatsapp:doreen"),
+            listOf(HomePins.SOUND_OFF, "phone", "contacts", "whatsapp", "camera", "sc:com.whatsapp:doreen"),
             HomePins.displayKeys(stored = saved, defaults = listOf("phone")),
         )
     }
@@ -79,7 +103,7 @@ class HomePinsTest {
             stored = null,
             defaults = listOf("phone", "whatsapp_chat", "camera"),
         )
-        assertEquals(listOf("phone", "camera"), shown)
+        assertEquals(listOf(HomePins.SOUND_OFF, "phone", "camera"), shown)
         assertFalse(shown.contains("whatsapp_chat"))
     }
 }

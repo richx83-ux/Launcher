@@ -5,9 +5,15 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.graphics.Outline
+import android.graphics.Typeface
 import android.media.AudioManager
+import android.os.Build
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.WindowManager
 import android.os.BatteryManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -54,6 +60,7 @@ import com.easyhome.launcher.policy.FullVolume
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.RingerSwitch
+import com.easyhome.launcher.policy.SwipeLock
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomeDensity
@@ -72,6 +79,8 @@ class HomeActivity : AppCompatActivity() {
     private val ringerControl by lazy { RingerControl(this) }
     private var volumeReceiverOn = false
     private var ringerReceiverOn = false
+    private var screenReceiverOn = false
+    private var soundButton: TextView? = null
     private var stopNotices: (() -> Unit)? = null
     private var batteryReceiverOn = false
     private var holdArmed = false
@@ -106,13 +115,11 @@ class HomeActivity : AppCompatActivity() {
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
         binding.wifiStatus.setOnClickListener { onWifiBannerTap() }
         binding.wifiSymbol.setOnTouchListener { _, _ -> true }
-        binding.soundOff.setOnClickListener {
-            ringerControl.toggle()
-            bindSound()
-        }
         watchVolume()
         watchRinger()
+        watchScreen()
         watchBattery()
+        applySwipeLock()
         stopNotices = NoticeBoard.watch { feed ->
             runOnUiThread {
                 if (!isDestroyed && ::binding.isInitialized) bindNotices(feed)
@@ -123,7 +130,10 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) applyChrome()
+        if (hasFocus) {
+            applyChrome()
+            applySwipeLock()
+        }
     }
 
     override fun onDestroy() {
@@ -131,6 +141,7 @@ class HomeActivity : AppCompatActivity() {
         stopNotices = null
         stopWatchingVolume()
         stopWatchingRinger()
+        stopWatchingScreen()
         stopWatchingBattery()
         super.onDestroy()
     }
@@ -146,6 +157,7 @@ class HomeActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         scheduleTick()
         bindIcons()
+        applySwipeLock()
         watchWifi()
         volumeKeeper.raiseIfLow()
         bindSound()
@@ -177,12 +189,19 @@ class HomeActivity : AppCompatActivity() {
         val pins = PinnedHomeStore(this)
         val keys = pins.displayKeys(catalog.defaultKeys(hidden))
         val shortcuts = PinnedShortcutStore(this)
-        val icons = keys.mapNotNull { key ->
-            shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
+        val resolved = LinkedHashMap<String, HomeIcon>()
+        for (key in keys) {
+            if (key == HomePins.SOUND_OFF) continue
+            val icon = shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
+            if (icon != null) resolved[key] = icon
         }
-        orderedKeys = icons.map { it.key }
-        val cells = ArrayList<HomeCell>(icons.size + 5)
-        icons.forEach { cells += HomeCell.Launch(it) }
+        val shown = keys.filter { it == HomePins.SOUND_OFF || it in resolved }
+        orderedKeys = shown
+        val cells = ArrayList<HomeCell>(shown.size + 5)
+        for (key in shown) {
+            if (key == HomePins.SOUND_OFF) cells += HomeCell.Sound
+            else cells += HomeCell.Launch(resolved.getValue(key))
+        }
         if (AdminSession.unlocked) {
             cells += HomeCell.Settings
             cells += HomeCell.AllApps
@@ -195,18 +214,27 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun sizeSoundButton() {
+        val sound = soundButton ?: return
         if (!::binding.isInitialized) return
-        val row = binding.homeIcons.getChildAt(0) as? LinearLayout ?: return
-        val tile = row.getChildAt(0) ?: return
-        val height = RingerSwitch.buttonHeight(tile.height)
+        var tileHeight = 0
+        for (rowIndex in 0 until binding.homeIcons.childCount) {
+            val row = binding.homeIcons.getChildAt(rowIndex) as? LinearLayout ?: continue
+            for (childIndex in 0 until row.childCount) {
+                val child = row.getChildAt(childIndex)
+                if (child === sound || child is android.widget.Space) continue
+                if (child.height > tileHeight) tileHeight = child.height
+            }
+        }
+        val height = RingerSwitch.buttonHeight(tileHeight)
         if (height <= 0) return
-        val params = binding.soundOff.layoutParams ?: return
+        val params = sound.layoutParams ?: return
         if (params.height == height) return
         params.height = height
-        binding.soundOff.layoutParams = params
+        sound.layoutParams = params
     }
 
     private fun renderCells(cells: List<HomeCell>) {
+        soundButton = null
         binding.homeIcons.removeAllViews()
         val margin = (6 * resources.displayMetrics.density).toInt()
         cells.chunked(HomeDensity.COLUMNS).forEach { rowCells ->
@@ -218,6 +246,10 @@ class HomeActivity : AppCompatActivity() {
                 )
             }
             rowCells.forEach { cell ->
+                if (cell is HomeCell.Sound) {
+                    row.addView(createSoundButton(margin))
+                    return@forEach
+                }
                 val item = ItemHomeIconBinding.inflate(layoutInflater, row, false)
                 item.root.layoutParams = LinearLayout.LayoutParams(
                     0,
@@ -243,6 +275,7 @@ class HomeActivity : AppCompatActivity() {
                     HomeCell.Switch -> bindAction(item, R.string.switch_launcher, R.drawable.ic_switch) {
                         launchExternal(PackageActions.homeSettings())
                     }
+                    HomeCell.Sound -> Unit
                 }
                 row.addView(item.root)
             }
@@ -631,18 +664,101 @@ class HomeActivity : AppCompatActivity() {
         ringerReceiverOn = false
     }
 
+    private fun createSoundButton(margin: Int): TextView {
+        val button = TextView(this)
+        val params = LinearLayout.LayoutParams(
+            0,
+            resources.getDimensionPixelSize(R.dimen.sound_off_height),
+            1f,
+        )
+        params.setMargins(margin, margin, margin, margin)
+        params.gravity = Gravity.TOP
+        button.layoutParams = params
+        button.gravity = Gravity.CENTER
+        button.textAlignment = View.TEXT_ALIGNMENT_CENTER
+        button.setText(R.string.sound_off)
+        button.setTextSize(
+            TypedValue.COMPLEX_UNIT_PX,
+            resources.getDimension(R.dimen.text_home_small),
+        )
+        button.setTypeface(button.typeface, Typeface.BOLD)
+        button.setBackgroundResource(R.drawable.bg_card)
+        button.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+        button.isClickable = true
+        button.isFocusable = true
+        val styled = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+        button.foreground = styled.getDrawable(0)
+        styled.recycle()
+        button.tag = HomePins.SOUND_OFF
+        button.setOnClickListener {
+            ringerControl.toggle()
+            bindSound()
+        }
+        if (AdminSession.unlocked) {
+            button.setOnLongClickListener { view -> startIconDrag(view, HomePins.SOUND_OFF) }
+            button.setOnDragListener { view, event -> onIconDrag(view, event) }
+        }
+        soundButton = button
+        bindSound()
+        return button
+    }
+
     private fun bindSound() {
-        if (!::binding.isInitialized) return
+        val button = soundButton ?: return
         val silent = RingerSwitch.silentOn(ringerControl.mode())
-        binding.soundOff.setBackgroundResource(
+        button.setBackgroundResource(
             if (silent) R.drawable.bg_button_danger else R.drawable.bg_card,
         )
-        binding.soundOff.setTextColor(
+        button.setTextColor(
             ContextCompat.getColor(this, if (silent) R.color.on_danger else R.color.text_primary),
         )
-        binding.soundOff.contentDescription = getString(
+        button.contentDescription = getString(
             if (silent) R.string.sound_off_silent_cd else R.string.sound_off_normal_cd,
         )
+    }
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_ON) applySwipeLock()
+        }
+    }
+
+    private fun watchScreen() {
+        if (screenReceiverOn) return
+        ContextCompat.registerReceiver(
+            this,
+            screenReceiver,
+            IntentFilter(Intent.ACTION_SCREEN_ON),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        screenReceiverOn = true
+    }
+
+    private fun stopWatchingScreen() {
+        if (!screenReceiverOn) return
+        try {
+            unregisterReceiver(screenReceiver)
+        } catch (e: IllegalArgumentException) {
+            // Already removed.
+        }
+        screenReceiverOn = false
+    }
+
+    /** Drops a swipe lock. A PIN, pattern, or password is not changed. */
+    private fun applySwipeLock() {
+        val km = getSystemService(KeyguardManager::class.java) ?: return
+        val dismiss = SwipeLock.dismissSwipe(km.isKeyguardSecure)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(dismiss)
+            if (dismiss && km.isKeyguardLocked) {
+                km.requestDismissKeyguard(this, null)
+            }
+            return
+        }
+        val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+        @Suppress("DEPRECATION")
+        if (dismiss) window.addFlags(flags) else window.clearFlags(flags)
     }
 
     private fun onWifiBannerTap() {
@@ -720,4 +836,5 @@ private sealed interface HomeCell {
     data object Admin : HomeCell
     data object Exit : HomeCell
     data object Switch : HomeCell
+    data object Sound : HomeCell
 }

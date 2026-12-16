@@ -53,7 +53,7 @@ class PinShortcutActivity : AppCompatActivity() {
         val catalog = HomeCatalog(packageManager)
         val pins = PinnedHomeStore(this)
         val current = pins.displayKeys(catalog.defaultKeys(hidden))
-        val room = incoming.key() in current || current.size < HomePins.MAX_HOME_ICONS
+        val room = HomePins.canAdd(current, incoming.key())
         binding.body.setText(
             if (room) R.string.pin_shortcut_body else R.string.pin_shortcut_full,
         )
@@ -77,7 +77,7 @@ class PinShortcutActivity : AppCompatActivity() {
         val pins = PinnedHomeStore(this)
         val defaults = catalog.defaultKeys(hidden)
         val current = pins.displayKeys(defaults)
-        if (key !in current && current.size < HomePins.MAX_HOME_ICONS) {
+        if (key !in current && HomePins.canAdd(current, key)) {
             pins.pin(key, defaults)
         }
         val accepted = !incoming.fromSystem || (Build.VERSION.SDK_INT >= 26 && PinRequestReader.accept(this))
