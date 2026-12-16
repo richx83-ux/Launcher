@@ -9,13 +9,13 @@ import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
 
 /**
- * Home Wi-Fi toggle. This never opens a settings screen or Wi-Fi panel,
+ * Home Wi-Fi control. This never opens a settings screen or Wi-Fi panel,
  * and it does not run `cmd wifi` (that call only works as the shell user).
  *
- * The small green symbol is status when the radio is on and joined to a network.
- * A tap on that symbol does not change the radio. The yellow control follows
- * [WifiManager.isWifiEnabled]. Settings.Global
- * wifi_on is ignored because it can read 0 while the phone is connected.
+ * While the radio is on, the home controls are status only. The only action
+ * is turning Wi-Fi on with [WifiManager.setWifiEnabled] when it is off.
+ * Settings.Global wifi_on is ignored because it can read 0 while the phone
+ * is connected.
  *
  * [WifiManager.setWifiEnabled] is what an app process is allowed to call,
  * and only while this app targets [WifiEnable.MAX_TARGET_SDK] or lower.
@@ -35,6 +35,10 @@ class WifiControl(context: Context) {
      * radio settles, and runs on the worker thread.
      */
     fun applySilently(on: Boolean, onFinished: (radioNow: Boolean) -> Unit) {
+        if (!on) {
+            onFinished(radioOn())
+            return
+        }
         Thread {
             var radioNow = radioOn()
             try {

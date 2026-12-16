@@ -39,7 +39,7 @@
     <string name="settings_holding">Keep holding...</string>
     <string name="wifi_on">Wi-Fi on</string>
     <string name="wifi_off">Wi-Fi off. Tap to turn on</string>
-    <string name="wifi_not_connected">Wi-Fi is not connected. Tap to turn off</string>
+    <string name="wifi_not_connected">Wi-Fi is not connected</string>
     <string name="wifi_off_cd">Wi-Fi off. Tap to turn on</string>
     <string name="wifi_turned_on">Wi-Fi is on</string>
     <string name="wifi_turned_off">Wi-Fi is off</string>

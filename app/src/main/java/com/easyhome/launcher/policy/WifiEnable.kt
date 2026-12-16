@@ -1,7 +1,7 @@
 package com.easyhome.launcher.policy
 
 /**
- * The home Wi-Fi row is a toggle. It never opens a settings screen.
+ * The home Wi-Fi control only turns the radio on. It never opens a settings screen.
  *
  * The radio is [android.net.wifi.WifiManager.isWifiEnabled]. Settings.Global
  * wifi_on is not the state: on a Galaxy A23 it can read 0 while Wi-Fi is connected.

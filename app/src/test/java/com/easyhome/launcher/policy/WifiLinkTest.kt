@@ -15,14 +15,12 @@ class WifiLinkTest {
     }
 
     @Test
-    fun greenSymbolTapDoesNotChangeTheRadio() {
-        assertEquals(WifiLink.Tap.IGNORE, WifiLink.tap(onGreenSymbol = true, radioOn = true))
-        assertEquals(WifiLink.Tap.IGNORE, WifiLink.tap(onGreenSymbol = true, radioOn = false))
+    fun radioOnIsStatusOnly() {
+        assertEquals(WifiLink.Tap.IGNORE, WifiLink.tap(radioOn = true))
     }
 
     @Test
     fun offControlTurnsTheRadioOn() {
-        assertEquals(WifiLink.Tap.TURN_ON, WifiLink.tap(onGreenSymbol = false, radioOn = false))
-        assertEquals(WifiLink.Tap.TURN_OFF, WifiLink.tap(onGreenSymbol = false, radioOn = true))
+        assertEquals(WifiLink.Tap.TURN_ON, WifiLink.tap(radioOn = false))
     }
 }

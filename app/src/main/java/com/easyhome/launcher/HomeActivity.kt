@@ -469,8 +469,10 @@ class HomeActivity : AppCompatActivity() {
         binding.wifiSymbol.imageTintList = android.content.res.ColorStateList.valueOf(
             ContextCompat.getColor(this, R.color.wifi_on),
         )
+        val turnOn = WifiLink.tap(radio) == WifiLink.Tap.TURN_ON
         binding.wifiStatus.isVisible = !working
-        binding.wifiStatus.isClickable = !working
+        binding.wifiStatus.isClickable = turnOn
+        binding.wifiStatus.isFocusable = turnOn
         if (!working) {
             binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
                 ContextCompat.getColor(this, R.color.danger),
@@ -577,22 +579,18 @@ class HomeActivity : AppCompatActivity() {
 
     private fun onWifiBannerTap() {
         if (wifiRestarting) return
-        val wantOn = when (WifiLink.tap(onGreenSymbol = false, radioOn = wifiControl.radioOn())) {
-            WifiLink.Tap.IGNORE -> return
-            WifiLink.Tap.TURN_ON -> true
-            WifiLink.Tap.TURN_OFF -> false
-        }
+        if (WifiLink.tap(wifiControl.radioOn()) != WifiLink.Tap.TURN_ON) return
         wifiRestarting = true
         binding.wifiStatus.isClickable = false
-        wifiControl.applySilently(wantOn) { radioNow ->
+        wifiControl.applySilently(true) { radioNow ->
             handler.post {
                 wifiRestarting = false
                 if (isDestroyed) return@post
                 bindWifi()
-                val message = when (WifiEnable.result(wantedOn = wantOn, radioNow = radioNow)) {
+                val message = when (WifiEnable.result(wantedOn = true, radioNow = radioNow)) {
                     WifiEnable.Result.ON -> R.string.wifi_turned_on
-                    WifiEnable.Result.OFF -> R.string.wifi_turned_off
                     WifiEnable.Result.FAILED -> R.string.wifi_failed
+                    WifiEnable.Result.OFF -> return@post
                 }
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
