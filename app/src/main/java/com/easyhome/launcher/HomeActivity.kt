@@ -967,10 +967,10 @@ class HomeActivity : AppCompatActivity() {
         val button = soundButton ?: return
         val silent = RingerSwitch.silentOn(ringerControl.mode())
         button.setBackgroundResource(
-            if (silent) R.drawable.bg_button_danger else R.drawable.bg_card,
+            if (silent) R.drawable.bg_button_danger else R.drawable.bg_button_sound_on,
         )
         button.setTextColor(
-            ContextCompat.getColor(this, if (silent) R.color.on_danger else R.color.text_primary),
+            ContextCompat.getColor(this, if (silent) R.color.on_danger else R.color.on_primary),
         )
         val countdown = if (silent) {
             SoundOffDuration.countdown(soundOffSchedule.endsAt(), System.currentTimeMillis())
@@ -978,7 +978,7 @@ class HomeActivity : AppCompatActivity() {
             null
         }
         if (countdown == null) {
-            button.setText(R.string.sound_off)
+            button.setText(if (silent) R.string.sound_off else R.string.sounds_on)
             button.maxLines = 1
             button.contentDescription = getString(
                 if (silent) R.string.sound_off_silent_cd else R.string.sound_off_normal_cd,
