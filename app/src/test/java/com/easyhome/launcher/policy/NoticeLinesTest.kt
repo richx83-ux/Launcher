@@ -115,6 +115,64 @@ class NoticeLinesTest {
     }
 
     @Test
+    fun pixelWhatsAppChatStillShowsWhenTheTitleIsGeneric() {
+        val feed = NoticeLines.from(
+            listOf(
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "WhatsApp",
+                    text = "2 messages",
+                    groupSummary = false,
+                    channelId = "individual_chat_defaults_13",
+                    ongoing = true,
+                    count = 2,
+                ),
+            ),
+        )
+        assertTrue(feed.whatsAppNames.isEmpty())
+        assertTrue(feed.whatsAppSummary)
+        assertFalse(feed.ringing)
+    }
+
+    @Test
+    fun senderNameShowsWhenTheTitleIsOnlyWhatsApp() {
+        val feed = NoticeLines.from(
+            listOf(
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "WhatsApp",
+                    text = "Hello",
+                    channelId = "individual_chat_defaults_13",
+                    senders = listOf("Doreen Stafford", "You"),
+                    count = 2,
+                ),
+            ),
+        )
+        assertEquals(listOf("Doreen Stafford"), feed.whatsAppNames)
+        assertFalse(feed.whatsAppSummary)
+    }
+
+    @Test
+    fun otherAppsDoNotLookLikeWhatsApp() {
+        val feed = NoticeLines.from(
+            listOf(
+                notice(
+                    packageName = "com.google.android.apps.messaging",
+                    category = "msg",
+                    title = "Ada Lovelace",
+                    text = "Hello",
+                    channelId = "individual_chat_defaults_13",
+                    count = 2,
+                ),
+            ),
+        )
+        assertTrue(feed.whatsAppNames.isEmpty())
+        assertFalse(feed.whatsAppSummary)
+    }
+
+    @Test
     fun bundledWhatsAppWithoutNamesIsASummary() {
         val feed = NoticeLines.from(
             listOf(
@@ -137,5 +195,20 @@ class NoticeLinesTest {
         text: String? = null,
         groupSummary: Boolean = false,
         callStyle: Boolean = false,
-    ) = NoticeLines.Posted(packageName, category, title, text, groupSummary, callStyle)
+        channelId: String? = null,
+        ongoing: Boolean = false,
+        count: Int = 0,
+        senders: List<String> = emptyList(),
+    ) = NoticeLines.Posted(
+        packageName = packageName,
+        category = category,
+        title = title,
+        text = text,
+        groupSummary = groupSummary,
+        callStyle = callStyle,
+        senders = senders,
+        channelId = channelId,
+        ongoing = ongoing,
+        count = count,
+    )
 }

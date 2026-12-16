@@ -1,10 +1,13 @@
 package com.easyhome.launcher.notices
 
 import android.app.Notification
+import android.app.Person
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
+import android.service.notification.NotificationListenerService.RankingMap
 import android.service.notification.StatusBarNotification
 import com.easyhome.launcher.policy.NoticeLines
 
@@ -27,6 +30,10 @@ class HomeNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        publishActive()
+    }
+
+    override fun onNotificationRankingUpdate(rankingMap: RankingMap?) {
         publishActive()
     }
 
@@ -67,14 +74,38 @@ class HomeNotificationListener : NotificationListenerService() {
 
     private fun posted(sbn: StatusBarNotification): NoticeLines.Posted {
         val notification = sbn.notification
+        val extras = notification.extras
         return NoticeLines.Posted(
             packageName = sbn.packageName,
             category = notification.category,
-            title = notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
-            text = notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
             groupSummary = (notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0,
             callStyle = isCallStyle(notification),
+            conversationTitle = extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString(),
+            senders = senders(extras),
+            channelId = if (Build.VERSION.SDK_INT >= 26) notification.channelId else null,
+            ongoing = (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0,
+            count = notification.number,
         )
+    }
+
+    private fun senders(extras: Bundle?): List<String> {
+        if (extras == null) return emptyList()
+        val names = ArrayList<String>()
+        try {
+            val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return names
+            for (item in messages) {
+                val bundle = item as? Bundle ?: continue
+                bundle.getCharSequence("sender")?.toString()?.let { names += it }
+                if (Build.VERSION.SDK_INT >= 28) {
+                    bundle.getParcelable<Person>("sender_person")?.name?.toString()?.let { names += it }
+                }
+            }
+        } catch (e: RuntimeException) {
+            // This notice has no readable message list.
+        }
+        return names
     }
 
     private fun isCallStyle(notification: Notification): Boolean {
