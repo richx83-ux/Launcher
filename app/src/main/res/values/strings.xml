@@ -52,6 +52,9 @@
     <string name="pin_wrong">That is not right.</string>
     <string name="admin_title">Admin</string>
     <string name="admin_intro">These controls are for setup. The home screen stays a clock and large icons.</string>
+    <string name="battery_percent">%1$d%%</string>
+    <string name="battery_cd">Battery %1$d percent</string>
+    <string name="plug_in_to_charge">Plug in to charge</string>
     <string name="notice_ringing">%1$s is ringing</string>
     <string name="notice_ringing_unknown">Someone is ringing</string>
     <string name="notice_whatsapp">New WhatsApp from %1$s</string>
