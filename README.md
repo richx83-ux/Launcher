@@ -72,4 +72,4 @@ A third-party launcher cannot silently uninstall or disable packages.
 adb shell locksettings set-disabled true
 ```
 
-That switches Swipe to None. If a secure lock is already set, Android leaves it in place.
+That switches Swipe to None. If a secure lock is already set, Android leaves it in place. When the screen turns on and no lock is showing, Easy Home comes to the front. It then removes other recent tasks, and if Android refuses that removal it asks the system to stop those apps' background processes. The Phone app, system UI, and Easy Home are not closed. A PIN, pattern, or password, and the Pixel lock screen, are left as they are. On Android 14 a normal app is only allowed to see and close its own tasks, so another app can remain in the recent list.
