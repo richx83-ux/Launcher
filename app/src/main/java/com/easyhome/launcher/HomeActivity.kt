@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.Context
+import android.database.ContentObserver
 import android.content.Intent
 import android.content.IntentFilter
 import android.app.KeyguardManager
@@ -19,7 +20,9 @@ import android.os.BatteryManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.WifiManager
+import android.provider.Settings
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -46,6 +49,7 @@ import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
 import com.easyhome.launcher.apps.HomeIcon
+import com.easyhome.launcher.apps.HomeWifiStore
 import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
@@ -69,6 +73,7 @@ import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.RingerSwitch
 import com.easyhome.launcher.policy.SoundOffDuration
 import com.easyhome.launcher.policy.SwipeLock
+import com.easyhome.launcher.policy.HomeWifi
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomePins
@@ -82,6 +87,7 @@ class HomeActivity : AppCompatActivity() {
     private var orderedKeys: List<String> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
     private val wifiControl by lazy { WifiControl(this) }
+    private val homeWifi by lazy { HomeWifiStore(this) }
     private val volumeKeeper by lazy { VolumeKeeper(this) }
     private val ringerControl by lazy { RingerControl(this) }
     private val soundOffSchedule by lazy { SoundOffSchedule(this) }
@@ -101,6 +107,8 @@ class HomeActivity : AppCompatActivity() {
     private var wifiRestarting = false
     private var wifiReceiverOn = false
     private var wifiCallback: ConnectivityManager.NetworkCallback? = null
+    private var cellularCallback: ConnectivityManager.NetworkCallback? = null
+    private var mobileDataWatch: ContentObserver? = null
     private val tick = Runnable {
         bindClock()
         scheduleTick()
@@ -628,6 +636,7 @@ class HomeActivity : AppCompatActivity() {
             val filter = IntentFilter().apply {
                 addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
                 addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
+                addAction(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
             }
             ContextCompat.registerReceiver(
                 this,
@@ -650,6 +659,33 @@ class HomeActivity : AppCompatActivity() {
             } catch (e: RuntimeException) {
                 // This phone has no network callback.
             }
+            if (cellularCallback == null) {
+                val cellular = object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) = postWifi()
+                    override fun onLost(network: Network) = postWifi()
+                    override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = postWifi()
+                }
+                val request = NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                    .build()
+                try {
+                    cm.registerNetworkCallback(request, cellular)
+                    cellularCallback = cellular
+                } catch (e: RuntimeException) {
+                    // This phone has no cellular callback.
+                }
+            }
+        }
+        if (mobileDataWatch == null) {
+            val observer = object : ContentObserver(handler) {
+                override fun onChange(selfChange: Boolean) = postWifi()
+            }
+            contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(WifiControl.MOBILE_DATA_SETTING),
+                false,
+                observer,
+            )
+            mobileDataWatch = observer
         }
     }
 
@@ -662,13 +698,28 @@ class HomeActivity : AppCompatActivity() {
             }
             wifiReceiverOn = false
         }
-        val callback = wifiCallback ?: return
+        mobileDataWatch?.let { observer ->
+            contentResolver.unregisterContentObserver(observer)
+        }
+        mobileDataWatch = null
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val callback = wifiCallback
         wifiCallback = null
-        val cm = getSystemService(ConnectivityManager::class.java) ?: return
-        try {
-            cm.unregisterNetworkCallback(callback)
-        } catch (e: RuntimeException) {
-            // Already removed.
+        val cellular = cellularCallback
+        cellularCallback = null
+        if (cm != null && callback != null) {
+            try {
+                cm.unregisterNetworkCallback(callback)
+            } catch (e: RuntimeException) {
+                // Already removed.
+            }
+        }
+        if (cm != null && cellular != null) {
+            try {
+                cm.unregisterNetworkCallback(cellular)
+            } catch (e: RuntimeException) {
+                // Already removed.
+            }
         }
     }
 
@@ -679,29 +730,44 @@ class HomeActivity : AppCompatActivity() {
     private fun bindWifi() {
         if (!::binding.isInitialized || wifiRestarting) return
         val radio = wifiControl.radioOn()
-        val working = wifiControl.working()
+        val joined = wifiControl.joined()
+        val working = WifiLink.greenSymbol(radio, joined)
         binding.wifiSymbol.isVisible = working
         binding.wifiSymbol.isClickable = false
         binding.wifiSymbol.isFocusable = false
         binding.wifiSymbol.imageTintList = android.content.res.ColorStateList.valueOf(
             ContextCompat.getColor(this, R.color.wifi_on),
         )
-        val turnOn = WifiLink.tap(radio) == WifiLink.Tap.TURN_ON
-        binding.wifiStatus.isVisible = !working
+        val banner = HomeWifi.banner(
+            radioOn = radio,
+            joined = joined,
+            reach = HomeWifi.reach(homeWifi.names(), wifiControl.scanSsids(), wifiControl.connectedSsid()),
+            mobileDataOn = wifiControl.mobileDataOn(),
+            hasMobile = wifiControl.hasMobileRadio(),
+        )
+        val turnOn = banner == HomeWifi.Banner.WIFI_OFF
+        binding.wifiStatus.isVisible = banner != HomeWifi.Banner.HIDDEN
         binding.wifiStatus.isClickable = turnOn
         binding.wifiStatus.isFocusable = turnOn
-        if (!working) {
-            binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.danger),
-            )
-            binding.wifiMessage.isVisible = true
-            binding.wifiMessage.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-            binding.wifiMessage.setText(if (radio) R.string.wifi_not_connected else R.string.wifi_off)
-            binding.wifiStatus.contentDescription = getString(
-                if (radio) R.string.wifi_not_connected else R.string.wifi_off_cd,
-            )
-            binding.wifiStatus.setBackgroundResource(R.drawable.bg_banner)
+        if (banner == HomeWifi.Banner.HIDDEN) return
+        val mobile = banner == HomeWifi.Banner.MOBILE_DATA_OFF
+        binding.wifiIcon.setImageResource(if (mobile) R.drawable.ic_mobile else R.drawable.ic_wifi)
+        binding.wifiIcon.imageTintList = android.content.res.ColorStateList.valueOf(
+            ContextCompat.getColor(this, R.color.danger),
+        )
+        binding.wifiMessage.isVisible = true
+        binding.wifiMessage.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+        val message = when (banner) {
+            HomeWifi.Banner.WIFI_OFF -> R.string.wifi_off
+            HomeWifi.Banner.WIFI_NOT_CONNECTED -> R.string.wifi_not_connected
+            HomeWifi.Banner.MOBILE_DATA_OFF -> R.string.mobile_data_off
+            HomeWifi.Banner.HIDDEN -> return
         }
+        binding.wifiMessage.setText(message)
+        binding.wifiStatus.contentDescription = getString(
+            if (banner == HomeWifi.Banner.WIFI_OFF) R.string.wifi_off_cd else message,
+        )
+        binding.wifiStatus.setBackgroundResource(R.drawable.bg_banner)
     }
 
     private fun bindNotices(feed: NoticeLines.Feed) {

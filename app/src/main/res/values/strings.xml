@@ -44,6 +44,16 @@
     <string name="wifi_turned_on">Wi-Fi is on</string>
     <string name="wifi_turned_off">Wi-Fi is off</string>
     <string name="wifi_failed">Wi-Fi did not change</string>
+    <string name="mobile_data_off">Mobile data is off</string>
+    <string name="home_wifi_heading">Home Wi-Fi</string>
+    <string name="home_wifi_note">Mark the network this phone is joined to at home. Away from those networks, the home screen does not say Wi-Fi is not connected. It says when mobile data is off. This does not search for new networks.</string>
+    <string name="mark_home_wifi">Mark this network as Home</string>
+    <string name="home_wifi_saved">%1$s is a home network.</string>
+    <string name="home_wifi_need_join">Connect to the home Wi-Fi, then mark it. If the name stays hidden, turn location on. Easy Home saves the network this phone is already joined to.</string>
+    <string name="home_wifi_need_location">Allow location so Easy Home can read the name of the Wi-Fi network.</string>
+    <string name="home_wifi_empty">No home networks yet.</string>
+    <string name="remove_home_wifi">Remove</string>
+    <string name="remove_home_wifi_cd">Remove %1$s</string>
     <string name="sound_off">Sound off</string>
     <string name="sounds_on">Sounds on</string>
     <string name="sound_off_countdown">Sound off\n%1$s</string>

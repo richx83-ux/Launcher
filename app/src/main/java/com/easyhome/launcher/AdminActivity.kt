@@ -1,20 +1,26 @@
 package com.easyhome.launcher
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
+import com.easyhome.launcher.apps.HomeWifiStore
 import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.apps.TileSizeStore
+import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityAdminBinding
+import com.easyhome.launcher.databinding.ItemHomeWifiBinding
 import com.easyhome.launcher.notices.NoticeAccess
 import com.easyhome.launcher.databinding.ItemAppCardBinding
 import com.easyhome.launcher.policy.HomePins
@@ -30,6 +36,15 @@ class AdminActivity : AppCompatActivity() {
     ) {
         bindHomeRole()
     }
+    private val locationForHomeWifi = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+            markCurrentHomeWifi()
+        } else {
+            showNotice(getString(R.string.home_wifi_need_location))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +54,7 @@ class AdminActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 28) {
             binding.title.isAccessibilityHeading = true
             binding.pinsHeading.isAccessibilityHeading = true
+            binding.homeWifiHeading.isAccessibilityHeading = true
         }
         binding.back.setOnClickListener { finish() }
         binding.setHome.setOnClickListener { requestRole() }
@@ -70,6 +86,7 @@ class AdminActivity : AppCompatActivity() {
         binding.resetVolumeToMax.setOnCheckedChangeListener { _, checked ->
             options.setResetVolumeToMax(checked)
         }
+        binding.markHomeWifi.setOnClickListener { onMarkHomeWifi() }
     }
 
     override fun onResume() {
@@ -78,6 +95,47 @@ class AdminActivity : AppCompatActivity() {
         bindHomeRole()
         bindPins()
         bindNoticeAccess()
+        bindHomeWifi()
+    }
+
+    private fun onMarkHomeWifi() {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        if (fine != PackageManager.PERMISSION_GRANTED) {
+            locationForHomeWifi.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+            return
+        }
+        markCurrentHomeWifi()
+    }
+
+    private fun markCurrentHomeWifi() {
+        val name = WifiControl(this).connectedSsid()
+        if (name == null) {
+            showNotice(getString(R.string.home_wifi_need_join))
+            return
+        }
+        HomeWifiStore(this).add(name)
+        showNotice(getString(R.string.home_wifi_saved, name))
+        bindHomeWifi()
+    }
+
+    private fun bindHomeWifi() {
+        val names = HomeWifiStore(this).names().sorted()
+        binding.homeWifiEmpty.isVisible = names.isEmpty()
+        binding.homeWifiList.removeAllViews()
+        for (name in names) {
+            val row = ItemHomeWifiBinding.inflate(layoutInflater, binding.homeWifiList, true)
+            row.name.text = name
+            row.remove.contentDescription = getString(R.string.remove_home_wifi_cd, name)
+            row.remove.setOnClickListener {
+                HomeWifiStore(this).remove(name)
+                bindHomeWifi()
+            }
+        }
     }
 
     private fun bindNoticeAccess() {
