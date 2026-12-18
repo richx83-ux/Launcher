@@ -64,6 +64,29 @@ object HomePins {
         return reorder(keys, keys.indexOf(fromKey), keys.indexOf(toKey))
     }
 
+    /**
+     * Places [fromKey] before or after [toKey]. After means underneath that icon,
+     * so two half-height icons stack in one column.
+     */
+    fun place(keys: List<String>, fromKey: String, toKey: String, after: Boolean): List<String> {
+        if (fromKey == toKey) return keys
+        val from = keys.indexOf(fromKey)
+        if (from < 0 || toKey !in keys) return keys
+        val next = keys.toMutableList()
+        next.removeAt(from)
+        var index = next.indexOf(toKey)
+        if (index < 0) return keys
+        if (after) index += 1
+        next.add(index, fromKey)
+        return next
+    }
+
+    /** The lower half of a tile is the drop zone that stacks the dragged icon under it. */
+    fun dropUnder(localY: Float, height: Int): Boolean {
+        if (height <= 0) return true
+        return localY >= height / 2f
+    }
+
     /** Moves the icon at [from] to [to]. Other icons keep their relative order. */
     fun reorder(keys: List<String>, from: Int, to: Int): List<String> {
         if (from !in keys.indices || to !in keys.indices || from == to) return keys

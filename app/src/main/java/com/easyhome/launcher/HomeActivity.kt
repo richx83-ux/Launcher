@@ -2,13 +2,14 @@ package com.easyhome.launcher
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ClipData
 import android.content.Context
 import android.database.ContentObserver
 import android.content.Intent
 import android.content.IntentFilter
 import android.app.KeyguardManager
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.media.AudioManager
@@ -29,13 +30,15 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.Layout
 import android.text.format.DateFormat
-import android.view.DragEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.widget.PopupMenu
@@ -100,8 +103,19 @@ class HomeActivity : AppCompatActivity() {
     private var ringerReceiverOn = false
     private var screenReceiverOn = false
     private var soundButton: TextView? = null
-    private var armedMove: View? = null
     private var iconMenu: PopupMenu? = null
+    private var heldView: View? = null
+    private var heldKey: String? = null
+    private var heldPackage: String? = null
+    private var heldX = 0f
+    private var heldY = 0f
+    private var dragKey: String? = null
+    private var dragFollowsFinger = false
+    private var dragRawX = 0f
+    private var dragRawY = 0f
+    private var dragSource: View? = null
+    private var dragGhost: ImageView? = null
+    private var dragHighlight: View? = null
     private val tileSizes by lazy { TileSizeStore(this) }
     private var stopNotices: (() -> Unit)? = null
     private var batteryReceiverOn = false
@@ -197,16 +211,42 @@ class HomeActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         handler.removeCallbacks(countdownTick)
         cancelHold()
-        disarmMove()
+        clearHold()
+        endDrag()
         iconMenu?.dismiss()
         stopWatchingWifi()
         super.onPause()
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-            val armed = armedMove
-            if (armed != null && !pointHits(armed, ev.rawX, ev.rawY)) disarmMove()
+        if (dragKey != null) return trackDrag(ev)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                heldX = ev.rawX
+                heldY = ev.rawY
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val view = heldView
+                val key = heldKey
+                if (view != null && key != null && pastSlop(ev.rawX, ev.rawY)) {
+                    clearHold()
+                    iconMenu?.dismiss()
+                    beginDrag(view, key, fingerDown = true)
+                    return trackDrag(ev)
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                val view = heldView
+                val key = heldKey
+                val pkg = heldPackage
+                if (view != null && key != null) {
+                    clearHold()
+                    view.isPressed = false
+                    showIconMenu(view, key, pkg)
+                    return true
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> clearHold()
         }
         return super.dispatchTouchEvent(ev)
     }
@@ -253,7 +293,6 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun renderCells(cells: List<HomeCell>) {
-        disarmMove()
         iconMenu?.dismiss()
         soundButton = null
         binding.homeIcons.removeAllViews()
@@ -271,7 +310,7 @@ class HomeActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(
                         0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.MATCH_PARENT,
                         1f,
                     ).apply { setMargins(margin, margin, margin, margin) }
                 }
@@ -437,13 +476,10 @@ class HomeActivity : AppCompatActivity() {
         }
         if (!AdminSession.unlocked) {
             item.root.setOnLongClickListener(null)
-            item.root.setOnDragListener(null)
+            item.root.setOnTouchListener(null)
             return
         }
-        item.root.setOnLongClickListener { view ->
-            showIconMenu(view, icon.key, icon.packageName)
-        }
-        item.root.setOnDragListener { view, event -> onIconDrag(view, event) }
+        watchAdminPress(item.root, icon.key, icon.packageName)
     }
 
     /** Picture and name on one row. The picture stays at the half-icon size. */
@@ -485,12 +521,35 @@ class HomeActivity : AppCompatActivity() {
         item.icon.setImageResource(iconRes)
         item.root.setOnClickListener { onClick() }
         item.root.setOnLongClickListener(null)
-        item.root.setOnDragListener(null)
+        item.root.setOnTouchListener(null)
+    }
+
+    private fun watchAdminPress(view: View, key: String, packageName: String?) {
+        view.setOnTouchListener(null)
+        view.setOnLongClickListener {
+            if (!AdminSession.unlocked || key !in orderedKeys || dragKey != null) return@setOnLongClickListener false
+            heldView = view
+            heldKey = key
+            heldPackage = packageName
+            true
+        }
+    }
+
+    private fun clearHold() {
+        heldView = null
+        heldKey = null
+        heldPackage = null
+    }
+
+    private fun pastSlop(rawX: Float, rawY: Float): Boolean {
+        val slop = ViewConfiguration.get(this).scaledTouchSlop.toFloat()
+        val dx = rawX - heldX
+        val dy = rawY - heldY
+        return dx * dx + dy * dy > slop * slop
     }
 
     private fun showIconMenu(anchor: View, key: String, packageName: String?): Boolean {
-        if (!AdminSession.unlocked || key !in orderedKeys) return false
-        disarmMove()
+        if (!AdminSession.unlocked || key !in orderedKeys || dragKey != null) return false
         iconMenu?.dismiss()
         val half = key != HomePins.SOUND_OFF && tileSizes.isHalf(key, packageName)
         val actions = IconPressMenu.actions(admin = true, key = key, half = half)
@@ -504,7 +563,7 @@ class HomeActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             if (!AdminSession.unlocked) return@setOnMenuItemClickListener true
             when (IconPressMenu.Action.entries.getOrNull(item.itemId)) {
-                IconPressMenu.Action.MOVE -> armMove(anchor, key)
+                IconPressMenu.Action.MOVE -> beginDrag(anchor, key, fingerDown = false)
                 IconPressMenu.Action.MAKE_HALF, IconPressMenu.Action.MAKE_FULL -> {
                     if (key != HomePins.SOUND_OFF) {
                         tileSizes.toggle(key, packageName)
@@ -530,35 +589,182 @@ class HomeActivity : AppCompatActivity() {
         return getString(label)
     }
 
-    /** The next press on this icon starts the same drag reorder. */
-    private fun armMove(view: View, key: String) {
-        disarmMove()
-        if (!AdminSession.unlocked || key !in orderedKeys) return
-        armedMove = view
-        view.alpha = 0.92f
-        view.translationZ = 12f
-        view.setOnTouchListener { touched, event ->
-            if (armedMove !== touched) return@setOnTouchListener false
-            if (event.actionMasked != MotionEvent.ACTION_DOWN) return@setOnTouchListener false
-            disarmMove()
-            startIconDrag(touched, key)
-            true
+    /** Lifts the icon immediately. The finger then drags it, including the press already down. */
+    private fun beginDrag(source: View, key: String, fingerDown: Boolean) {
+        if (!AdminSession.unlocked || key !in orderedKeys || dragKey != null) return
+        if (source.width <= 0 || source.height <= 0) return
+        dragFollowsFinger = fingerDown
+        val bitmap = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        source.draw(Canvas(bitmap))
+        val content = findViewById<FrameLayout>(android.R.id.content)
+        val ghost = ImageView(this).apply {
+            setImageBitmap(bitmap)
+            layoutParams = FrameLayout.LayoutParams(bitmap.width, bitmap.height)
+            elevation = 24f
+        }
+        content.addView(ghost)
+        dragKey = key
+        dragSource = source
+        dragGhost = ghost
+        source.alpha = 0.4f
+        val loc = IntArray(2)
+        source.getLocationOnScreen(loc)
+        moveGhost(loc[0] + source.width / 2f, loc[1] + source.height / 2f)
+        ghost.post { moveGhost(dragRawX, dragRawY) }
+    }
+
+    private fun trackDrag(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dragFollowsFinger = true
+                moveGhost(ev.rawX, ev.rawY)
+                highlightDrop(ev.rawX, ev.rawY)
+                scrollWhileDragging(ev.rawY)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!dragFollowsFinger) return true
+                moveGhost(ev.rawX, ev.rawY)
+                highlightDrop(ev.rawX, ev.rawY)
+                scrollWhileDragging(ev.rawY)
+            }
+            MotionEvent.ACTION_UP -> if (dragFollowsFinger) dropAt(ev.rawX, ev.rawY)
+            MotionEvent.ACTION_CANCEL -> endDrag()
+        }
+        return true
+    }
+
+    private fun moveGhost(rawX: Float, rawY: Float) {
+        dragRawX = rawX
+        dragRawY = rawY
+        val ghost = dragGhost ?: return
+        val content = ghost.parent as? View ?: return
+        val loc = IntArray(2)
+        content.getLocationOnScreen(loc)
+        val width = ghost.layoutParams.width
+        val height = ghost.layoutParams.height
+        ghost.x = rawX - loc[0] - width / 2f
+        ghost.y = rawY - loc[1] - height / 2f
+    }
+
+    private fun highlightDrop(rawX: Float, rawY: Float) {
+        val spot = dropSpot(rawX, rawY)
+        val target = spot?.let { findHomeTile(it.key) }
+        if (dragHighlight === target) return
+        dragHighlight?.alpha = 1f
+        dragHighlight = if (target != null && target !== dragSource) target else null
+        dragHighlight?.alpha = 0.75f
+    }
+
+    private fun dropAt(rawX: Float, rawY: Float) {
+        val key = dragKey
+        val spot = if (key == null) null else dropSpot(rawX, rawY)
+        endDrag()
+        if (key == null || spot == null || spot.key == key) return
+        val next = HomePins.place(orderedKeys, key, spot.key, after = spot.after)
+        if (next != orderedKeys) {
+            PinnedHomeStore(this).saveOrder(next)
+            orderedKeys = next
+            bindIcons()
         }
     }
 
-    private fun disarmMove() {
-        val view = armedMove ?: return
-        view.setOnTouchListener(null)
-        view.alpha = 1f
-        view.translationZ = 0f
-        armedMove = null
+    private data class DropSpot(val key: String, val after: Boolean)
+
+    private fun dropSpot(rawX: Float, rawY: Float): DropSpot? {
+        val tile = findTileAt(binding.homeIcons, rawX, rawY)
+        if (tile != null) {
+            val loc = IntArray(2)
+            tile.getLocationOnScreen(loc)
+            val after = HomePins.dropUnder(rawY - loc[1], tile.height)
+            return DropSpot(tile.tag as String, after)
+        }
+        val column = findColumnAt(binding.homeIcons, rawX, rawY) ?: return null
+        return spotInColumn(column, rawY)
     }
 
-    private fun pointHits(view: View, rawX: Float, rawY: Float): Boolean {
+    private fun findTileAt(view: View, rawX: Float, rawY: Float): View? {
+        if (view is ViewGroup) {
+            for (index in view.childCount - 1 downTo 0) {
+                val found = findTileAt(view.getChildAt(index), rawX, rawY)
+                if (found != null) return found
+            }
+        }
+        val key = view.tag as? String ?: return null
+        if (key !in orderedKeys || !containsPoint(view, rawX, rawY)) return null
+        return view
+    }
+
+    private fun findColumnAt(view: View, rawX: Float, rawY: Float): LinearLayout? {
+        if (!containsPoint(view, rawX, rawY)) return null
+        if (view is ViewGroup) {
+            for (index in view.childCount - 1 downTo 0) {
+                val found = findColumnAt(view.getChildAt(index), rawX, rawY)
+                if (found != null) return found
+            }
+        }
+        val column = view as? LinearLayout ?: return null
+        if (column.orientation != LinearLayout.VERTICAL || column.parent !is HomeRowView) return null
+        return column
+    }
+
+    /** Empty space under a half tile still counts as a drop under the icon above it. */
+    private fun spotInColumn(column: LinearLayout, rawY: Float): DropSpot? {
+        var above: View? = null
+        for (index in 0 until column.childCount) {
+            val child = column.getChildAt(index)
+            val key = child.tag as? String ?: continue
+            if (key !in orderedKeys) continue
+            val loc = IntArray(2)
+            child.getLocationOnScreen(loc)
+            if (rawY < loc[1] + child.height / 2f) return DropSpot(key, after = false)
+            above = child
+        }
+        val last = above ?: return null
+        return DropSpot(last.tag as String, after = true)
+    }
+
+    private fun findHomeTile(key: String): View? = findTagged(binding.homeIcons, key)
+
+    private fun findTagged(view: View, key: String): View? {
+        if (view.tag == key) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                val found = findTagged(view.getChildAt(index), key)
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
+    private fun containsPoint(view: View, rawX: Float, rawY: Float): Boolean {
+        if (view.width <= 0 || view.height <= 0) return false
         val loc = IntArray(2)
         view.getLocationOnScreen(loc)
         return rawX >= loc[0] && rawX < loc[0] + view.width &&
             rawY >= loc[1] && rawY < loc[1] + view.height
+    }
+
+    private fun scrollWhileDragging(rawY: Float) {
+        val scroll = binding.homeScroll
+        val loc = IntArray(2)
+        scroll.getLocationOnScreen(loc)
+        val localY = rawY - loc[1]
+        val edge = scroll.height / 5
+        when {
+            localY < edge -> scroll.scrollBy(0, -36)
+            localY > scroll.height - edge -> scroll.scrollBy(0, 36)
+        }
+    }
+
+    private fun endDrag() {
+        dragSource?.alpha = 1f
+        dragSource = null
+        dragHighlight?.alpha = 1f
+        dragHighlight = null
+        dragGhost?.let { ghost -> (ghost.parent as? ViewGroup)?.removeView(ghost) }
+        dragGhost = null
+        dragKey = null
+        dragFollowsFinger = false
     }
 
     private fun hideFromHome(key: String) {
@@ -567,75 +773,6 @@ class HomeActivity : AppCompatActivity() {
         val defaults = HomeCatalog(packageManager).defaultKeys(hidden)
         PinnedHomeStore(this).unpin(key, defaults)
         bindIcons()
-    }
-
-    private fun startIconDrag(view: View, key: String): Boolean {
-        if (!AdminSession.unlocked || key !in orderedKeys) return false
-        view.alpha = 0.92f
-        view.translationZ = 12f
-        val started = view.startDragAndDrop(
-            ClipData.newPlainText("home-icon", key),
-            View.DragShadowBuilder(view),
-            key,
-            0,
-        )
-        if (!started) {
-            view.alpha = 1f
-            view.translationZ = 0f
-        }
-        return true
-    }
-
-    private fun onIconDrag(view: View, event: DragEvent): Boolean {
-        if (!AdminSession.unlocked) return false
-        val dragged = event.localState as? String ?: return false
-        if (dragged !in orderedKeys) return false
-        when (event.action) {
-            DragEvent.ACTION_DRAG_STARTED -> return true
-            DragEvent.ACTION_DRAG_ENTERED -> {
-                if (view.tag != dragged) view.alpha = 0.75f
-                return true
-            }
-            DragEvent.ACTION_DRAG_LOCATION -> {
-                scrollWhileDragging(view, event)
-                return true
-            }
-            DragEvent.ACTION_DRAG_EXITED -> {
-                view.alpha = 1f
-                return true
-            }
-            DragEvent.ACTION_DRAG_ENDED -> {
-                view.alpha = 1f
-                view.translationZ = 0f
-                return true
-            }
-            DragEvent.ACTION_DROP -> {
-                view.alpha = 1f
-                val target = view.tag as? String ?: return true
-                val next = HomePins.moveKey(orderedKeys, dragged, target)
-                if (next != orderedKeys) {
-                    PinnedHomeStore(this).saveOrder(next)
-                    orderedKeys = next
-                    view.post { bindIcons() }
-                }
-                return true
-            }
-            else -> return true
-        }
-    }
-
-    private fun scrollWhileDragging(view: View, event: DragEvent) {
-        val scroll = binding.homeScroll
-        val onScreen = IntArray(2)
-        view.getLocationOnScreen(onScreen)
-        val fingerY = onScreen[1] + event.y
-        scroll.getLocationOnScreen(onScreen)
-        val localY = fingerY - onScreen[1]
-        val edge = scroll.height / 5
-        when {
-            localY < edge -> scroll.scrollBy(0, -36)
-            localY > scroll.height - edge -> scroll.scrollBy(0, 36)
-        }
     }
 
     private fun iconFor(packageName: String) = try {
@@ -1023,10 +1160,7 @@ class HomeActivity : AppCompatActivity() {
         button.tag = HomePins.SOUND_OFF
         HomeRowView.mark(button)
         button.setOnClickListener { onSoundOffTap() }
-        if (AdminSession.unlocked) {
-            button.setOnLongClickListener { view -> showIconMenu(view, HomePins.SOUND_OFF, null) }
-            button.setOnDragListener { view, event -> onIconDrag(view, event) }
-        }
+        if (AdminSession.unlocked) watchAdminPress(button, HomePins.SOUND_OFF, null)
         soundButton = button
         bindSound()
         return button

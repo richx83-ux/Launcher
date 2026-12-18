@@ -67,6 +67,37 @@ class HomePinsTest {
     }
 
     @Test
+    fun placeAfterStacksCameraUnderContacts() {
+        val keys = listOf("phone", "contacts", "whatsapp", "camera")
+        assertEquals(
+            listOf("phone", "contacts", "camera", "whatsapp"),
+            HomePins.place(keys, fromKey = "camera", toKey = "contacts", after = true),
+        )
+        assertEquals(
+            listOf("phone", "camera", "contacts", "whatsapp"),
+            HomePins.place(keys, fromKey = "camera", toKey = "contacts", after = false),
+        )
+        assertEquals(keys, HomePins.place(keys, fromKey = "camera", toKey = "camera", after = true))
+        assertEquals(keys, HomePins.place(keys, fromKey = "missing", toKey = "contacts", after = true))
+    }
+
+    @Test
+    fun placeAfterWorksWhenTheDraggedIconStartedEarlier() {
+        assertEquals(
+            listOf("phone", "camera", "contacts"),
+            HomePins.place(listOf("phone", "contacts", "camera"), "contacts", "camera", after = true),
+        )
+    }
+
+    @Test
+    fun lowerHalfOfATileMeansUnderIt() {
+        assertTrue(HomePins.dropUnder(localY = 40f, height = 80))
+        assertTrue(HomePins.dropUnder(localY = 80f, height = 80))
+        assertFalse(HomePins.dropUnder(localY = 39f, height = 80))
+        assertTrue(HomePins.dropUnder(localY = 0f, height = 0))
+    }
+
+    @Test
     fun reorderMovesAContactShortcutAndKeepsTheOthers() {
         val keys = listOf("phone", "whatsapp", "sc:com.whatsapp:doreen", "camera")
         assertEquals(
