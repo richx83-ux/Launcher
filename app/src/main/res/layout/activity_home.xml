@@ -186,7 +186,7 @@
                 app:autoSizeTextType="uniform" />
         </com.easyhome.launcher.ui.NoticeIconView>
 
-        <LinearLayout
+        <com.easyhome.launcher.ui.HomeIconsView
             android:id="@+id/home_icons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

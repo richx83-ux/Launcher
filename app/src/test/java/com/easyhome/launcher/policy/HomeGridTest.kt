@@ -1,6 +1,7 @@
 package com.easyhome.launcher.policy
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeGridTest {
@@ -66,5 +67,23 @@ class HomeGridTest {
     fun twoStackedHalvesMatchOneFullCell() {
         assertEquals(76, HomeGrid.halfHeight(fullHeightPx = 156, gapPx = 4))
         assertEquals(0, HomeGrid.halfHeight(fullHeightPx = 0, gapPx = 4))
+    }
+
+    @Test
+    fun stackedHalvesPlusTheGapEqualOneFullCell() {
+        val (top, bottom) = HomeGrid.split(fullHeightPx = 358, gapPx = 11)
+        assertEquals(358, top + 11 + bottom)
+        val even = HomeGrid.split(fullHeightPx = 156, gapPx = 4)
+        assertEquals(76, even.first)
+        assertEquals(76, even.second)
+    }
+
+    @Test
+    fun halfPictureStaysTheSameSizeInsideTheCell() {
+        val tile = 173
+        val picture = 129
+        val pad = HomeGrid.verticalPadding(tilePx = tile, iconPx = picture, preferredPx = 27)
+        assertTrue(picture + pad * 2 <= tile)
+        assertTrue(pad < 27)
     }
 }

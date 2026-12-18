@@ -73,12 +73,12 @@ import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.RingerSwitch
 import com.easyhome.launcher.policy.SoundOffDuration
 import com.easyhome.launcher.policy.SwipeLock
-import com.easyhome.launcher.policy.HalfTileIcon
 import com.easyhome.launcher.policy.HomeWifi
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
+import com.easyhome.launcher.ui.HomeRowView
 import com.easyhome.launcher.ui.StatusBarChrome
 import com.easyhome.launcher.ui.launchExternal
 import java.util.Calendar
@@ -98,8 +98,6 @@ class HomeActivity : AppCompatActivity() {
     private var ringerReceiverOn = false
     private var screenReceiverOn = false
     private var soundButton: TextView? = null
-    private val halfTiles = ArrayList<View>()
-    private var tileSizeTries = 0
     private val tileSizes by lazy { TileSizeStore(this) }
     private var stopNotices: (() -> Unit)? = null
     private var batteryReceiverOn = false
@@ -237,83 +235,16 @@ class HomeActivity : AppCompatActivity() {
             if (LauncherOptionsStore(this).showSwitchLauncher()) cells += HomeCell.Switch
         }
         renderCells(cells)
-        tileSizeTries = 0
-        binding.homeIcons.doOnLayout { finishTileSizing() }
-    }
-
-    private fun finishTileSizing() {
-        val ready = sizeShortTiles()
-        fitIconLabels()
-        if (ready || tileSizeTries >= 3 || isDestroyed) return
-        tileSizeTries += 1
-        binding.homeIcons.post {
-            if (isDestroyed || !::binding.isInitialized) return@post
-            binding.homeIcons.doOnLayout { finishTileSizing() }
-        }
-    }
-
-    /** @return false when a full tile is on screen but has not been measured yet. */
-    private fun sizeShortTiles(): Boolean {
-        if (!::binding.isInitialized) return true
-        val halves = ArrayList<View>(halfTiles.size + 1)
-        soundButton?.let { halves += it }
-        halves += halfTiles
-        if (halves.isEmpty()) return true
-        val skip = halves.toSet()
-        var sawFull = false
-        var fullHeight = 0
-        for (rowIndex in 0 until binding.homeIcons.childCount) {
-            val row = binding.homeIcons.getChildAt(rowIndex) as? LinearLayout ?: continue
-            for (columnIndex in 0 until row.childCount) {
-                val column = row.getChildAt(columnIndex) as? LinearLayout ?: continue
-                for (tileIndex in 0 until column.childCount) {
-                    val child = column.getChildAt(tileIndex)
-                    if (child in skip) continue
-                    sawFull = true
-                    val measured = maxOf(child.height, child.measuredHeight)
-                    if (measured > fullHeight) fullHeight = measured
-                }
-            }
-        }
-        if (sawFull && fullHeight <= 0) return false
-        val height = if (fullHeight > 0) {
-            HomeGrid.halfHeight(fullHeight, cellGapPx())
-        } else {
-            resources.getDimensionPixelSize(R.dimen.sound_off_height)
-        }
-        if (height <= 0) return true
-        for (view in halves) {
-            val params = view.layoutParams ?: continue
-            if (params.height != height) {
-                params.height = height
-                view.layoutParams = params
-            }
-            if (view in halfTiles) fitHalfIcon(view, height)
-        }
-        return true
-    }
-
-    private fun fitHalfIcon(tile: View, tileHeightPx: Int) {
-        val icon = tile.findViewById<ImageView>(R.id.icon) ?: return
-        val inner = (tileHeightPx - tile.paddingTop - tile.paddingBottom).coerceAtLeast(0)
-        val full = resources.getDimensionPixelSize(R.dimen.icon_home_small)
-        val size = HalfTileIcon.size(inner, full)
-        val params = icon.layoutParams ?: return
-        if (params.width == size && params.height == size) return
-        params.width = size
-        params.height = size
-        icon.layoutParams = params
+        binding.homeIcons.doOnLayout { fitIconLabels() }
     }
 
     private fun renderCells(cells: List<HomeCell>) {
         soundButton = null
-        halfTiles.clear()
         binding.homeIcons.removeAllViews()
         val margin = (6 * resources.displayMetrics.density).toInt()
         val gap = cellGapPx()
         for (columns in HomeGrid.pack(cells, ::isHalfCell)) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
+            val row = HomeRowView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -369,7 +300,7 @@ class HomeActivity : AppCompatActivity() {
                     val tile = column.getChildAt(tileIndex)
                     if (tile === soundButton) continue
                     val label = tile.findViewById<TextView>(R.id.label) ?: continue
-                    val heightCap = if (tile in halfTiles) halfLabelHeight(tile) else 0
+                    val heightCap = if (HomeRowView.isHalf(tile)) halfLabelHeight(tile) else 0
                     applyLabelFit(label, heightCap, max, min, floor)
                 }
             }
@@ -497,11 +428,14 @@ class HomeActivity : AppCompatActivity() {
         item.root.setOnDragListener { view, event -> onIconDrag(view, event) }
     }
 
-    /** Same height as Sound off, with a smaller icon and the name on one row. */
+    /** Picture and name on one row. The picture stays at the half-icon size. */
     private fun applyHalfTile(item: ItemHomeIconBinding) {
         val row = item.root
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
+        val padH = resources.getDimensionPixelSize(R.dimen.home_small_pad)
+        val padV = resources.getDimensionPixelSize(R.dimen.home_half_pad)
+        row.setPadding(padH, padV, padH, padV)
         val iconPx = resources.getDimensionPixelSize(R.dimen.icon_home_half)
         item.icon.layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
         val gap = (8 * resources.displayMetrics.density).toInt()
@@ -515,7 +449,7 @@ class HomeActivity : AppCompatActivity() {
         item.label.ellipsize = null
         item.label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
         item.label.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-        halfTiles += row
+        HomeRowView.mark(row)
     }
 
     private fun bindAction(
@@ -988,6 +922,7 @@ class HomeActivity : AppCompatActivity() {
         button.foreground = styled.getDrawable(0)
         styled.recycle()
         button.tag = HomePins.SOUND_OFF
+        HomeRowView.mark(button)
         button.setOnClickListener { onSoundOffTap() }
         if (AdminSession.unlocked) {
             button.setOnLongClickListener { view -> startIconDrag(view, HomePins.SOUND_OFF) }

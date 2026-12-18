@@ -41,4 +41,26 @@ object HomeGrid {
         if (inner <= 1) return 1
         return inner / 2
     }
+
+    /**
+     * Top and bottom tile heights. Together with [gapPx] they add up to
+     * [fullHeightPx], including the leftover pixel when the remainder is odd.
+     */
+    fun split(fullHeightPx: Int, gapPx: Int): Pair<Int, Int> {
+        if (fullHeightPx <= 0) return 0 to 0
+        val inner = (fullHeightPx - gapPx.coerceAtLeast(0)).coerceAtLeast(0)
+        val top = inner / 2
+        return top to (inner - top)
+    }
+
+    /**
+     * Vertical padding that keeps an [iconPx] picture inside [tilePx].
+     * The picture size is never reduced; only the padding shrinks.
+     */
+    fun verticalPadding(tilePx: Int, iconPx: Int, preferredPx: Int): Int {
+        val preferred = preferredPx.coerceAtLeast(0)
+        if (tilePx <= 0) return preferred
+        val room = ((tilePx - iconPx.coerceAtLeast(0)) / 2).coerceAtLeast(0)
+        return minOf(preferred, room)
+    }
 }
