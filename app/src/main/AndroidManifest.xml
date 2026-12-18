@@ -105,6 +105,12 @@
             android:name=".AdminActivity"
             android:exported="false" />
         <activity
+            android:name=".AdminHomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AdminOtherActivity"
+            android:exported="false" />
+        <activity
             android:name=".AllAppsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fitsSystemWindows="true"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/admin_pad">
+
+        <Button
+            android:id="@+id/back"
+            style="@style/Widget.EasyHome.Button.Compact.Outline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/back" />
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/section_home_page"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_admin_title"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/section_home_page_note"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_admin_note" />
+
+        <TextView
+            android:id="@+id/pins_heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/admin_home_heading"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_admin_body"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/pin_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/saved_heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/saved_shortcuts"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_admin_body"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/saved_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/all_apps"
+            style="@style/Widget.EasyHome.Button.Compact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/all_apps" />
+
+        <Button
+            android:id="@+id/hidden_apps"
+            style="@style/Widget.EasyHome.Button.Compact.Outline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/hidden_apps" />
+
+        <Button
+            android:id="@+id/other_items"
+            style="@style/Widget.EasyHome.Button.Compact.Outline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/other_items" />
+    </LinearLayout>
+</ScrollView>

@@ -79,6 +79,7 @@
     <string name="section_home_page">Home page</string>
     <string name="section_home_page_note">Choose which icons show, and half or full height for each one.</string>
     <string name="section_other_settings">Other settings</string>
+    <string name="section_other_settings_note">Set as home, alerts, volume, switch launcher, and home Wi-Fi.</string>
     <string name="battery_percent">%1$d%%</string>
     <string name="battery_cd">Battery %1$d percent</string>
     <string name="plug_in_to_charge">Plug in to charge</string>
