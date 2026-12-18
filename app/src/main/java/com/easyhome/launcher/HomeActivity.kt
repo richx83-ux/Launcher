@@ -38,6 +38,7 @@ import androidx.core.view.doOnLayout
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.appcompat.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -68,6 +69,7 @@ import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.FullVolume
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.HomeGrid
+import com.easyhome.launcher.policy.IconPressMenu
 import com.easyhome.launcher.policy.LabelFit
 import com.easyhome.launcher.policy.NoticeLines
 import com.easyhome.launcher.policy.RingerSwitch
@@ -98,6 +100,8 @@ class HomeActivity : AppCompatActivity() {
     private var ringerReceiverOn = false
     private var screenReceiverOn = false
     private var soundButton: TextView? = null
+    private var armedMove: View? = null
+    private var iconMenu: PopupMenu? = null
     private val tileSizes by lazy { TileSizeStore(this) }
     private var stopNotices: (() -> Unit)? = null
     private var batteryReceiverOn = false
@@ -193,8 +197,18 @@ class HomeActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         handler.removeCallbacks(countdownTick)
         cancelHold()
+        disarmMove()
+        iconMenu?.dismiss()
         stopWatchingWifi()
         super.onPause()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            val armed = armedMove
+            if (armed != null && !pointHits(armed, ev.rawX, ev.rawY)) disarmMove()
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun scheduleTick() {
@@ -239,6 +253,8 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun renderCells(cells: List<HomeCell>) {
+        disarmMove()
+        iconMenu?.dismiss()
         soundButton = null
         binding.homeIcons.removeAllViews()
         val margin = (6 * resources.displayMetrics.density).toInt()
@@ -424,7 +440,9 @@ class HomeActivity : AppCompatActivity() {
             item.root.setOnDragListener(null)
             return
         }
-        item.root.setOnLongClickListener { view -> startIconDrag(view, icon.key) }
+        item.root.setOnLongClickListener { view ->
+            showIconMenu(view, icon.key, icon.packageName)
+        }
         item.root.setOnDragListener { view, event -> onIconDrag(view, event) }
     }
 
@@ -468,6 +486,87 @@ class HomeActivity : AppCompatActivity() {
         item.root.setOnClickListener { onClick() }
         item.root.setOnLongClickListener(null)
         item.root.setOnDragListener(null)
+    }
+
+    private fun showIconMenu(anchor: View, key: String, packageName: String?): Boolean {
+        if (!AdminSession.unlocked || key !in orderedKeys) return false
+        disarmMove()
+        iconMenu?.dismiss()
+        val half = key != HomePins.SOUND_OFF && tileSizes.isHalf(key, packageName)
+        val actions = IconPressMenu.actions(admin = true, key = key, half = half)
+        if (actions.isEmpty()) return false
+        val popup = PopupMenu(this, anchor)
+        iconMenu = popup
+        popup.setOnDismissListener { if (iconMenu === popup) iconMenu = null }
+        actions.forEachIndexed { index, action ->
+            popup.menu.add(0, action.ordinal, index, menuLabel(action))
+        }
+        popup.setOnMenuItemClickListener { item ->
+            if (!AdminSession.unlocked) return@setOnMenuItemClickListener true
+            when (IconPressMenu.Action.entries.getOrNull(item.itemId)) {
+                IconPressMenu.Action.MOVE -> armMove(anchor, key)
+                IconPressMenu.Action.MAKE_HALF, IconPressMenu.Action.MAKE_FULL -> {
+                    if (key != HomePins.SOUND_OFF) {
+                        tileSizes.toggle(key, packageName)
+                        bindIcons()
+                    }
+                }
+                IconPressMenu.Action.HIDE -> hideFromHome(key)
+                null -> return@setOnMenuItemClickListener false
+            }
+            true
+        }
+        popup.show()
+        return true
+    }
+
+    private fun menuLabel(action: IconPressMenu.Action): String {
+        val label = when (action) {
+            IconPressMenu.Action.MOVE -> R.string.icon_menu_move
+            IconPressMenu.Action.MAKE_HALF -> R.string.icon_menu_make_half
+            IconPressMenu.Action.MAKE_FULL -> R.string.icon_menu_make_full
+            IconPressMenu.Action.HIDE -> R.string.icon_menu_hide
+        }
+        return getString(label)
+    }
+
+    /** The next press on this icon starts the same drag reorder. */
+    private fun armMove(view: View, key: String) {
+        disarmMove()
+        if (!AdminSession.unlocked || key !in orderedKeys) return
+        armedMove = view
+        view.alpha = 0.92f
+        view.translationZ = 12f
+        view.setOnTouchListener { touched, event ->
+            if (armedMove !== touched) return@setOnTouchListener false
+            if (event.actionMasked != MotionEvent.ACTION_DOWN) return@setOnTouchListener false
+            disarmMove()
+            startIconDrag(touched, key)
+            true
+        }
+    }
+
+    private fun disarmMove() {
+        val view = armedMove ?: return
+        view.setOnTouchListener(null)
+        view.alpha = 1f
+        view.translationZ = 0f
+        armedMove = null
+    }
+
+    private fun pointHits(view: View, rawX: Float, rawY: Float): Boolean {
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return rawX >= loc[0] && rawX < loc[0] + view.width &&
+            rawY >= loc[1] && rawY < loc[1] + view.height
+    }
+
+    private fun hideFromHome(key: String) {
+        if (key == HomePins.SOUND_OFF) return
+        val hidden = HiddenAppsStore(this).hidden()
+        val defaults = HomeCatalog(packageManager).defaultKeys(hidden)
+        PinnedHomeStore(this).unpin(key, defaults)
+        bindIcons()
     }
 
     private fun startIconDrag(view: View, key: String): Boolean {
@@ -925,7 +1024,7 @@ class HomeActivity : AppCompatActivity() {
         HomeRowView.mark(button)
         button.setOnClickListener { onSoundOffTap() }
         if (AdminSession.unlocked) {
-            button.setOnLongClickListener { view -> startIconDrag(view, HomePins.SOUND_OFF) }
+            button.setOnLongClickListener { view -> showIconMenu(view, HomePins.SOUND_OFF, null) }
             button.setOnDragListener { view, event -> onIconDrag(view, event) }
         }
         soundButton = button
