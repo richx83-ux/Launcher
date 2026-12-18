@@ -12,9 +12,9 @@ import com.easyhome.launcher.apps.PinnedShortcutStore
 import com.easyhome.launcher.apps.TileSizeStore
 import com.easyhome.launcher.databinding.ActivityAdminHomeBinding
 import com.easyhome.launcher.databinding.ItemAdminAppBinding
+import com.easyhome.launcher.databinding.ItemAdminPinBinding
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.ui.CardBinder
-import com.easyhome.launcher.ui.launchExternal
 import com.easyhome.launcher.ui.requireAdmin
 import com.easyhome.launcher.ui.showNotice
 
@@ -68,36 +68,32 @@ class AdminHomeActivity : AppCompatActivity() {
         for (key in shown) {
             if (key == HomePins.SOUND_OFF) continue
             val icon = shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
-            val card = ItemAdminAppBinding.inflate(layoutInflater, binding.pinList, true)
+            val card = ItemAdminPinBinding.inflate(layoutInflater, binding.pinList, true)
             val label = icon?.label ?: key
             val half = sizes.isHalf(key, icon?.packageName)
-            CardBinder.bind(
-                card = card,
-                label = label,
-                subtitle = if (icon == null) getString(R.string.not_on_phone) else null,
-                icon = icon?.icon ?: icon?.packageName?.let { packageIcon(it) },
-                openDescription = icon?.let { getString(R.string.open_app_cd, it.label) },
-                actionLabel = getString(R.string.remove_from_home),
-                actionDescription = getString(R.string.remove_from_home),
-                onOpen = icon?.let { homeIcon ->
-                    {
-                        if (!shortcuts.launchShortcut(homeIcon.key)) launchExternal(homeIcon.intent)
-                    }
-                },
-                onAction = {
-                    pins.unpin(key, defaults)
-                    bindPins()
-                },
-                heightLabel = getString(if (half) R.string.tile_use_full else R.string.tile_use_half),
-                heightDescription = getString(
-                    if (half) R.string.tile_use_full_cd else R.string.tile_use_half_cd,
-                    label,
-                ),
-                onHeight = {
-                    sizes.toggle(key, icon?.packageName)
-                    bindPins()
-                },
+            card.label.text = label
+            val missing = if (icon == null) getString(R.string.not_on_phone) else null
+            card.subtitle.isVisible = !missing.isNullOrBlank()
+            card.subtitle.text = missing
+            val picture = icon?.icon ?: icon?.packageName?.let { packageIcon(it) }
+            card.icon.isVisible = picture != null
+            card.icon.setImageDrawable(picture)
+            val heightLabel = getString(if (half) R.string.tile_use_full else R.string.tile_use_half)
+            card.height.text = heightLabel
+            card.height.contentDescription = getString(
+                if (half) R.string.tile_use_full_cd else R.string.tile_use_half_cd,
+                label,
             )
+            card.height.setOnClickListener {
+                sizes.toggle(key, icon?.packageName)
+                bindPins()
+            }
+            card.action.text = getString(R.string.remove_from_home)
+            card.action.contentDescription = getString(R.string.remove_from_home)
+            card.action.setOnClickListener {
+                pins.unpin(key, defaults)
+                bindPins()
+            }
         }
         val waiting = shortcuts.keys().filter { it !in shown }
         binding.savedHeading.isVisible = waiting.isNotEmpty()
