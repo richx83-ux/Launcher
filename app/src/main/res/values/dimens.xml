@@ -21,6 +21,15 @@
     <dimen name="text_body">22sp</dimen>
     <dimen name="text_subtitle">20sp</dimen>
     <dimen name="text_button">22sp</dimen>
+    <dimen name="admin_pad">12dp</dimen>
+    <dimen name="admin_button_height">40dp</dimen>
+    <dimen name="admin_icon">36dp</dimen>
+    <dimen name="text_admin_title">22sp</dimen>
+    <dimen name="text_admin_section">18sp</dimen>
+    <dimen name="text_admin_body">15sp</dimen>
+    <dimen name="text_admin_note">13sp</dimen>
+    <dimen name="text_admin_button">14sp</dimen>
+    <dimen name="text_admin_label">16sp</dimen>
     <dimen name="corner">14dp</dimen>
     <dimen name="stroke">3dp</dimen>
 </resources>

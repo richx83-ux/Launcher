@@ -2,6 +2,10 @@ package com.easyhome.launcher.ui
 
 import android.graphics.drawable.Drawable
 import android.view.View
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.TextView
+import com.easyhome.launcher.databinding.ItemAdminAppBinding
 import com.easyhome.launcher.databinding.ItemAppCardBinding
 
 object CardBinder {
@@ -19,6 +23,50 @@ object CardBinder {
         heightLabel: String? = null,
         heightDescription: String? = null,
         onHeight: (() -> Unit)? = null,
+    ) {
+        bind(
+            AppCard(card.label, card.subtitle, card.icon, card.open, card.height, card.action),
+            label, subtitle, icon, openDescription, actionLabel, actionDescription,
+            onOpen, onAction, openLabel, heightLabel, heightDescription, onHeight,
+        )
+    }
+
+    fun bind(
+        card: ItemAdminAppBinding,
+        label: String,
+        subtitle: String?,
+        icon: Drawable?,
+        openDescription: String?,
+        actionLabel: String?,
+        actionDescription: String?,
+        onOpen: (() -> Unit)?,
+        onAction: (() -> Unit)?,
+        openLabel: String? = null,
+        heightLabel: String? = null,
+        heightDescription: String? = null,
+        onHeight: (() -> Unit)? = null,
+    ) {
+        bind(
+            AppCard(card.label, card.subtitle, card.icon, card.open, card.height, card.action),
+            label, subtitle, icon, openDescription, actionLabel, actionDescription,
+            onOpen, onAction, openLabel, heightLabel, heightDescription, onHeight,
+        )
+    }
+
+    private fun bind(
+        card: AppCard,
+        label: String,
+        subtitle: String?,
+        icon: Drawable?,
+        openDescription: String?,
+        actionLabel: String?,
+        actionDescription: String?,
+        onOpen: (() -> Unit)?,
+        onAction: (() -> Unit)?,
+        openLabel: String?,
+        heightLabel: String?,
+        heightDescription: String?,
+        onHeight: (() -> Unit)?,
     ) {
         card.label.text = label
         if (subtitle.isNullOrBlank()) {
@@ -62,4 +110,13 @@ object CardBinder {
             card.action.setOnClickListener { onAction() }
         }
     }
+
+    private class AppCard(
+        val label: TextView,
+        val subtitle: TextView,
+        val icon: ImageView,
+        val open: Button,
+        val height: Button,
+        val action: Button,
+    )
 }

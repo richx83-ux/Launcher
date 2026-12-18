@@ -22,7 +22,7 @@ import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityAdminBinding
 import com.easyhome.launcher.databinding.ItemHomeWifiBinding
 import com.easyhome.launcher.notices.NoticeAccess
-import com.easyhome.launcher.databinding.ItemAppCardBinding
+import com.easyhome.launcher.databinding.ItemAdminAppBinding
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.ui.CardBinder
 import com.easyhome.launcher.ui.launchExternal
@@ -53,6 +53,8 @@ class AdminActivity : AppCompatActivity() {
         setContentView(binding.root)
         if (Build.VERSION.SDK_INT >= 28) {
             binding.title.isAccessibilityHeading = true
+            binding.homePageHeading.isAccessibilityHeading = true
+            binding.otherSettingsHeading.isAccessibilityHeading = true
             binding.pinsHeading.isAccessibilityHeading = true
             binding.homeWifiHeading.isAccessibilityHeading = true
         }
@@ -172,7 +174,7 @@ class AdminActivity : AppCompatActivity() {
         for (key in shown) {
             if (key == HomePins.SOUND_OFF) continue
             val icon = shortcuts.toHomeIcon(key, hidden) ?: catalog.resolve(key, hidden) { getString(it) }
-            val card = ItemAppCardBinding.inflate(layoutInflater, binding.pinList, true)
+            val card = ItemAdminAppBinding.inflate(layoutInflater, binding.pinList, true)
             val label = icon?.label ?: key
             val half = sizes.isHalf(key, icon?.packageName)
             CardBinder.bind(
@@ -208,7 +210,7 @@ class AdminActivity : AppCompatActivity() {
         binding.savedList.removeAllViews()
         for (key in waiting) {
             val icon = shortcuts.toHomeIcon(key, hidden) ?: continue
-            val card = ItemAppCardBinding.inflate(layoutInflater, binding.savedList, true)
+            val card = ItemAdminAppBinding.inflate(layoutInflater, binding.savedList, true)
             CardBinder.bind(
                 card = card,
                 label = icon.label,

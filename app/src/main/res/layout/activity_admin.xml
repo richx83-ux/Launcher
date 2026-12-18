@@ -10,257 +10,306 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/screen_pad">
+        android:padding="@dimen/admin_pad">
 
         <Button
             android:id="@+id/back"
-            style="@style/Widget.EasyHome.Button.Outline"
+            style="@style/Widget.EasyHome.Button.Compact.Outline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="140dp"
             android:text="@string/back" />
 
         <TextView
             android:id="@+id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:text="@string/admin_title"
             android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_title"
+            android:textSize="@dimen/text_admin_title"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="2dp"
             android:text="@string/admin_intro"
             android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_body" />
-
-        <TextView
-            android:id="@+id/home_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/is_home"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_body"
-            android:visibility="gone" />
+            android:textSize="@dimen/text_admin_note" />
 
         <LinearLayout
-            android:id="@+id/home_banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_banner"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_section"
             android:orientation="vertical"
-            android:padding="16dp"
-            android:visibility="gone">
+            android:padding="10dp">
 
             <TextView
+                android:id="@+id/home_page_heading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/set_home_title"
+                android:text="@string/section_home_page"
                 android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_card"
+                android:textSize="@dimen/text_admin_section"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/set_home_body"
+                android:layout_marginTop="2dp"
+                android:text="@string/section_home_page_note"
                 android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_body" />
+                android:textSize="@dimen/text_admin_note" />
 
-            <Button
-                android:id="@+id/set_home"
-                style="@style/Widget.EasyHome.Button"
+            <TextView
+                android:id="@+id/pins_heading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/set_home_button" />
+                android:layout_marginTop="10dp"
+                android:text="@string/admin_home_heading"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_body"
+                android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/open_home_settings"
-                style="@style/Widget.EasyHome.Button.Outline"
+            <LinearLayout
+                android:id="@+id/pin_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/saved_heading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/open_home_settings" />
+                android:text="@string/saved_shortcuts"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_body"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/saved_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/all_apps"
+                style="@style/Widget.EasyHome.Button.Compact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/all_apps" />
+
+            <Button
+                android:id="@+id/hidden_apps"
+                style="@style/Widget.EasyHome.Button.Compact.Outline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/hidden_apps" />
+
+            <Button
+                android:id="@+id/other_items"
+                style="@style/Widget.EasyHome.Button.Compact.Outline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/other_items" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/notice_access"
-            style="@style/Widget.EasyHome.Button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/notice_access" />
-
-        <TextView
-            android:id="@+id/notice_access_note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/notice_access_note"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_subtitle" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/reset_volume_to_max"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_card"
-            android:checked="true"
-            android:minHeight="@dimen/tap_min"
-            android:padding="16dp"
-            android:text="@string/reset_volume_to_max"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_body"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/reset_volume_to_max_note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/reset_volume_to_max_note"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_subtitle" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/show_switch_launcher"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_card"
-            android:minHeight="@dimen/tap_min"
-            android:padding="16dp"
-            android:text="@string/show_switch_launcher"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_body"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/show_switch_launcher_note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/show_switch_launcher_note"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_subtitle" />
-
-        <TextView
-            android:id="@+id/home_wifi_heading"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/home_wifi_heading"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_card"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/home_wifi_note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/home_wifi_note"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_subtitle" />
-
-        <Button
-            android:id="@+id/mark_home_wifi"
-            style="@style/Widget.EasyHome.Button"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="@string/mark_home_wifi" />
+            android:background="@drawable/bg_section"
+            android:orientation="vertical"
+            android:padding="10dp">
 
-        <TextView
-            android:id="@+id/home_wifi_empty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/home_wifi_empty"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_body" />
+            <TextView
+                android:id="@+id/other_settings_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/section_other_settings"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_section"
+                android:textStyle="bold" />
 
-        <LinearLayout
-            android:id="@+id/home_wifi_list"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            <TextView
+                android:id="@+id/home_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/is_home"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_body"
+                android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/pins_heading"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/admin_home_heading"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_card"
-            android:textStyle="bold" />
+            <LinearLayout
+                android:id="@+id/home_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_banner"
+                android:orientation="vertical"
+                android:padding="10dp"
+                android:visibility="gone">
 
-        <LinearLayout
-            android:id="@+id/pin_list"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/set_home_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_admin_body"
+                    android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/saved_heading"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/saved_shortcuts"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_card"
-            android:textStyle="bold"
-            android:visibility="gone" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/set_home_body"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_admin_note" />
 
-        <LinearLayout
-            android:id="@+id/saved_list"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical" />
+                <Button
+                    android:id="@+id/set_home"
+                    style="@style/Widget.EasyHome.Button.Compact"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/set_home_button" />
 
-        <Button
-            android:id="@+id/all_apps"
-            style="@style/Widget.EasyHome.Button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/all_apps" />
+                <Button
+                    android:id="@+id/open_home_settings"
+                    style="@style/Widget.EasyHome.Button.Compact.Outline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/open_home_settings" />
+            </LinearLayout>
 
-        <Button
-            android:id="@+id/hidden_apps"
-            style="@style/Widget.EasyHome.Button.Outline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/hidden_apps" />
+            <Button
+                android:id="@+id/notice_access"
+                style="@style/Widget.EasyHome.Button.Compact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/notice_access" />
 
-        <Button
-            android:id="@+id/other_items"
-            style="@style/Widget.EasyHome.Button.Outline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/other_items" />
+            <TextView
+                android:id="@+id/notice_access_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/notice_access_note"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_note" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/reset_volume_to_max"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_admin_row"
+                android:checked="true"
+                android:minHeight="48dp"
+                android:paddingStart="10dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="8dp"
+                android:text="@string/reset_volume_to_max"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/reset_volume_to_max_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/reset_volume_to_max_note"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_note" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/show_switch_launcher"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_admin_row"
+                android:minHeight="48dp"
+                android:paddingStart="10dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="8dp"
+                android:text="@string/show_switch_launcher"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/show_switch_launcher_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/show_switch_launcher_note"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_note" />
+
+            <TextView
+                android:id="@+id/home_wifi_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/home_wifi_heading"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/home_wifi_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/home_wifi_note"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_note" />
+
+            <Button
+                android:id="@+id/mark_home_wifi"
+                style="@style/Widget.EasyHome.Button.Compact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/mark_home_wifi" />
+
+            <TextView
+                android:id="@+id/home_wifi_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/home_wifi_empty"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_admin_body" />
+
+            <LinearLayout
+                android:id="@+id/home_wifi_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/leave_admin"
-            style="@style/Widget.EasyHome.Button.Danger"
+            style="@style/Widget.EasyHome.Button.Compact.Danger"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="8dp"
             android:text="@string/leave_admin" />
     </LinearLayout>
 </ScrollView>

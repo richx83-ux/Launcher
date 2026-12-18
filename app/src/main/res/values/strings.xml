@@ -76,6 +76,9 @@
     <string name="pin_wrong">That is not right.</string>
     <string name="admin_title">Admin</string>
     <string name="admin_intro">These controls are for setup. The home screen stays a clock and large icons.</string>
+    <string name="section_home_page">Home page</string>
+    <string name="section_home_page_note">Choose which icons show, and half or full height for each one.</string>
+    <string name="section_other_settings">Other settings</string>
     <string name="battery_percent">%1$d%%</string>
     <string name="battery_cd">Battery %1$d percent</string>
     <string name="plug_in_to_charge">Plug in to charge</string>
