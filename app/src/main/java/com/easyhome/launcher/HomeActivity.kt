@@ -328,8 +328,16 @@ class HomeActivity : AppCompatActivity() {
                 row.addView(column)
             }
             if (columns.size == 1) {
+                // Height must be MATCH_PARENT. A wrap-content row ignores a
+                // MATCH_PARENT column when any sibling is not MATCH_PARENT, and
+                // the row then collapses to the column margins. That hid Photos
+                // on the everyday home, where it is the only icon on the last row.
                 row.addView(android.widget.Space(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        1f,
+                    )
                 })
             }
             binding.homeIcons.addView(row)
