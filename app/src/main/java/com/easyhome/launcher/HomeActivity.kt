@@ -10,6 +10,7 @@ import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.media.AudioManager
@@ -219,6 +220,30 @@ class HomeActivity : AppCompatActivity() {
         } else {
             binding.homeScroll.background = HomeBackgroundDrawable(picture)
         }
+        applyPictureChrome(picture != null)
+    }
+
+    /** Light halo only while a picture is the background. Plain home stays unchanged. */
+    private fun applyPictureChrome(on: Boolean) {
+        val halo = if (on) Color.WHITE else Color.TRANSPARENT
+        val radius = if (on) 10f else 0f
+        binding.clock.setShadowLayer(radius, 0f, 0f, halo)
+        binding.dayDate.setShadowLayer(radius, 0f, 0f, halo)
+        binding.batteryPercent.setShadowLayer(radius, 0f, 0f, halo)
+        binding.batteryCharge.setShadowLayer(radius, 0f, 0f, halo)
+        binding.holdHint.setShadowLayer(radius, 0f, 0f, halo)
+        binding.wifiSymbol.background = if (on) {
+            ContextCompat.getDrawable(this, R.drawable.bg_chrome_halo_round)
+        } else {
+            null
+        }
+        binding.batteryRow.background = if (on) {
+            ContextCompat.getDrawable(this, R.drawable.bg_chrome_halo)
+        } else {
+            null
+        }
+        val pad = if (on) (4 * resources.displayMetrics.density).toInt() else 0
+        binding.batteryRow.setPadding(pad, pad, pad, pad)
     }
 
     override fun onPause() {

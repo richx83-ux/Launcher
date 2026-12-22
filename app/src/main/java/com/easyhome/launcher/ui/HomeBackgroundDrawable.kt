@@ -8,14 +8,17 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import com.easyhome.launcher.policy.HomeBackground
 
 /**
- * Home picture, center-cropped, with a light wash so the clock, date,
- * battery, and Wi-Fi stay readable. Tiles keep their own solid backgrounds.
+ * Home picture, center-cropped, with a light wash. Clock, date, battery,
+ * and Wi-Fi use a halo on top. Tiles and the notice keep solid backgrounds.
  */
 class HomeBackgroundDrawable(private val bitmap: Bitmap) : Drawable() {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val wash = Paint().apply { color = Color.argb(SCRIM_ALPHA, 255, 255, 255) }
+    private val wash = Paint().apply {
+        color = Color.argb(HomeBackground.WASH_ALPHA, 255, 255, 255)
+    }
 
     override fun draw(canvas: Canvas) {
         val box = bounds
@@ -43,7 +46,7 @@ class HomeBackgroundDrawable(private val bitmap: Bitmap) : Drawable() {
 
     override fun setAlpha(alpha: Int) {
         paint.alpha = alpha
-        wash.alpha = (SCRIM_ALPHA * alpha) / 255
+        wash.alpha = (HomeBackground.WASH_ALPHA * alpha) / 255
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
@@ -52,8 +55,4 @@ class HomeBackgroundDrawable(private val bitmap: Bitmap) : Drawable() {
 
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.OPAQUE
-
-    private companion object {
-        const val SCRIM_ALPHA = 176
-    }
 }

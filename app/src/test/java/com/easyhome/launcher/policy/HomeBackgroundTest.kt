@@ -23,6 +23,12 @@ class HomeBackgroundTest {
     }
 
     @Test
+    fun washLetsThePhotoShowThrough() {
+        assertEquals(80, HomeBackground.WASH_ALPHA)
+        assertTrue(HomeBackground.WASH_ALPHA < 176)
+    }
+
+    @Test
     fun exifTurnsMatchTheCamera() {
         assertEquals(0, HomeBackground.rotationDegrees(1))
         assertEquals(90, HomeBackground.rotationDegrees(6))

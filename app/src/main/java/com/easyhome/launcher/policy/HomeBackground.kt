@@ -8,6 +8,13 @@ object HomeBackground {
     const val MAX_SIDE = 2048
     const val PREVIEW_SIDE = 256
 
+    /**
+     * White wash over the home picture, 0–255.
+     * 80 keeps the photo clear. Clock, date, Wi-Fi, and battery use a light halo
+     * so they stay readable on a darker picture.
+     */
+    const val WASH_ALPHA = 80
+
     /** Power-of-two sample so the longer side lands at or under [maxSide]. */
     fun sampleSize(width: Int, height: Int, maxSide: Int): Int {
         if (width <= 0 || height <= 0 || maxSide <= 0) return 1
