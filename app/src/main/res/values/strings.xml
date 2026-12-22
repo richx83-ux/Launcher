@@ -129,6 +129,11 @@
     <string name="notice_access">Allow call and WhatsApp alerts</string>
     <string name="notice_access_on">Call and WhatsApp alerts are on</string>
     <string name="notice_access_note">Turn this on once. Android asks for notification access. The home screen can then show a large icon for a ringing call or a new WhatsApp.</string>
+    <string name="screen_off_admin">Allow turning the screen off</string>
+    <string name="screen_off_admin_on">Turning the screen off is allowed</string>
+    <string name="screen_off_admin_note">Turn this on once. Android asks to make Easy Home a device administrator so it can turn the screen off. If the phone stays flat for 1 minute while Easy Home is open, the screen turns off.</string>
+    <string name="screen_off_admin_explain">Easy Home needs this so it can turn the screen off when the phone stays flat for 1 minute.</string>
+    <string name="screen_off_admin_description">Lets Easy Home turn the screen off.</string>
     <string name="admin_home_heading">On the home screen</string>
     <string name="pin_to_home">Pin to home</string>
     <string name="remove_from_home">Remove from home</string>

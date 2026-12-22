@@ -187,6 +187,19 @@
         </activity>
 
         <receiver
+            android:name=".apps.ScreenOffAdmin"
+            android:description="@string/screen_off_admin_description"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".apps.SoundOffReceiver"
             android:exported="false">
             <intent-filter>

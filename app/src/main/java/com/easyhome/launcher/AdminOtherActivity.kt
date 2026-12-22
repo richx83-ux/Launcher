@@ -14,6 +14,7 @@ import com.easyhome.launcher.apps.HomeWifiStore
 import com.easyhome.launcher.policy.HomeBackground
 import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
+import com.easyhome.launcher.apps.ScreenOff
 import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityAdminOtherBinding
 import com.easyhome.launcher.databinding.ItemHomeWifiBinding
@@ -72,6 +73,9 @@ class AdminOtherActivity : AppCompatActivity() {
         binding.noticeAccess.setOnClickListener {
             launchExternal(NoticeAccess.settings())
         }
+        binding.screenOffAdmin.setOnClickListener {
+            if (!ScreenOff.allowed(this)) launchExternal(ScreenOff.enableIntent(this))
+        }
         val options = LauncherOptionsStore(this)
         binding.showSwitchLauncher.isChecked = options.showSwitchLauncher()
         binding.showSwitchLauncher.setOnCheckedChangeListener { _, checked ->
@@ -98,6 +102,7 @@ class AdminOtherActivity : AppCompatActivity() {
         if (!requireAdmin()) return
         bindHomeRole()
         bindNoticeAccess()
+        bindScreenOffAdmin()
         bindHomeWifi()
         bindHomeBackground()
     }
@@ -157,6 +162,13 @@ class AdminOtherActivity : AppCompatActivity() {
         val on = NoticeAccess.allowed(this)
         binding.noticeAccess.text = getString(
             if (on) R.string.notice_access_on else R.string.notice_access,
+        )
+    }
+
+    private fun bindScreenOffAdmin() {
+        val on = ScreenOff.allowed(this)
+        binding.screenOffAdmin.text = getString(
+            if (on) R.string.screen_off_admin_on else R.string.screen_off_admin,
         )
     }
 
