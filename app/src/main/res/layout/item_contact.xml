@@ -8,23 +8,16 @@
     android:padding="10dp">
 
     <LinearLayout
+        android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?android:attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:id="@+id/header"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:minHeight="@dimen/tap_min"
-            android:orientation="horizontal"
-            android:padding="6dp">
+        android:minHeight="@dimen/tap_min"
+        android:orientation="horizontal"
+        android:padding="6dp">
 
             <ImageView
                 android:id="@+id/photo"
@@ -58,24 +51,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:textColor="@color/text_secondary"
                     android:textSize="@dimen/text_body"
                     android:textStyle="bold" />
             </LinearLayout>
-        </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/row_call"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_card"
-            android:contentDescription="@string/contacts_phone_call"
-            android:padding="12dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_phone_dark" />
     </LinearLayout>
 
     <LinearLayout
