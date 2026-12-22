@@ -3,6 +3,8 @@
     <dimen name="screen_pad">20dp</dimen>
     <dimen name="gap">12dp</dimen>
     <dimen name="tap_min">72dp</dimen>
+    <dimen name="home_nav_height">80dp</dimen>
+    <dimen name="home_nav_icon">52dp</dimen>
     <dimen name="wifi_symbol">36dp</dimen>
     <dimen name="icon_size">64dp</dimen>
     <dimen name="icon_options">72dp</dimen>

@@ -58,6 +58,7 @@ import com.easyhome.launcher.apps.HomeIcon
 import com.easyhome.launcher.apps.HomeBackgroundStore
 import com.easyhome.launcher.apps.HomeWifiStore
 import com.easyhome.launcher.apps.LauncherOptionsStore
+import com.easyhome.launcher.apps.NavActions
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
@@ -90,6 +91,7 @@ import com.easyhome.launcher.policy.PinnedShortcutKeys
 import com.easyhome.launcher.ui.HomeBackgroundDrawable
 import com.easyhome.launcher.ui.HomeRowView
 import com.easyhome.launcher.ui.StatusBarChrome
+import com.easyhome.launcher.ui.showNotice
 import com.easyhome.launcher.ui.launchExternal
 import java.util.Calendar
 
@@ -149,9 +151,9 @@ class HomeActivity : AppCompatActivity() {
         binding.homeScroll.fitsSystemWindows = false
         ViewCompat.setOnApplyWindowInsetsListener(binding.homeScroll) { view, insets ->
             val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
             val top = if (AdminSession.unlocked) status.top else 0
-            view.setPadding(0, top, 0, nav.bottom)
+            // The launcher draws its own Back, Home, and Recents under the scroll.
+            view.setPadding(0, top, 0, 0)
             insets
         }
         onBackPressedDispatcher.addCallback(
@@ -166,6 +168,16 @@ class HomeActivity : AppCompatActivity() {
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
         binding.wifiStatus.setOnClickListener { onWifiBannerTap() }
         binding.wifiSymbol.setOnTouchListener { _, _ -> true }
+        binding.navBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        binding.navHome.setOnClickListener {
+            binding.homeScroll.smoothScrollTo(0, 0)
+            NavActions.goHome(this)
+        }
+        binding.navRecents.setOnClickListener {
+            if (!NavActions.openRecents(this)) {
+                showNotice(getString(R.string.nav_recents_failed))
+            }
+        }
         watchVolume()
         watchRinger()
         watchScreen()

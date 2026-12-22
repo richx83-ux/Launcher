@@ -1,17 +1,14 @@
 package com.easyhome.launcher.policy
 
-/** Everyday home hides the status bar. Admin shows it again. The navigation bar stays visible. */
+/** Everyday home hides the status bar. Admin shows it again. */
 object HomeChrome {
     fun hidesStatusBar(adminUnlocked: Boolean): Boolean = !adminUnlocked
 
-    fun hidesNavigationBar(): Boolean = false
+    /** System buttons stay thin, so the home screen hides them and draws its own. */
+    fun hidesNavigationBar(): Boolean = true
 
-    /** Light backing behind the buttons. The photo still shows through. */
-    const val NAV_BACKING_ALPHA = 0xCC
+    fun drawsOwnNavigationButtons(): Boolean = true
 
-    fun navigationBarTransparent(): Boolean = false
-
-    fun navigationBarLightBacking(): Boolean = true
-
-    fun lightNavigationBar(): Boolean = true
+    /** Left to right, matching the phone: Back, Home, Recents. */
+    val navigationButtons: List<String> = listOf("back", "home", "recents")
 }

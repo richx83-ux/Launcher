@@ -1,5 +1,6 @@
 package com.easyhome.launcher.policy
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,11 +13,9 @@ class HomeChromeTest {
     }
 
     @Test
-    fun navigationBarStaysVisibleClearAndDark() {
-        assertFalse(HomeChrome.hidesNavigationBar())
-        assertFalse(HomeChrome.navigationBarTransparent())
-        assertTrue(HomeChrome.navigationBarLightBacking())
-        assertTrue(HomeChrome.lightNavigationBar())
-        assertTrue(HomeChrome.NAV_BACKING_ALPHA in 1..254)
+    fun homeDrawsBoldButtonsInPhoneOrder() {
+        assertTrue(HomeChrome.hidesNavigationBar())
+        assertTrue(HomeChrome.drawsOwnNavigationButtons())
+        assertEquals(listOf("back", "home", "recents"), HomeChrome.navigationButtons)
     }
 }
