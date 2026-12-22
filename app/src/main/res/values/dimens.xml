@@ -32,4 +32,6 @@
     <dimen name="text_admin_label">16sp</dimen>
     <dimen name="corner">14dp</dimen>
     <dimen name="stroke">3dp</dimen>
+    <!-- Shorter than the square so the home icons below keep their bottom borders. -->
+    <dimen name="notice_height_trim">32dp</dimen>
 </resources>
