@@ -10,4 +10,11 @@ class HomeChromeTest {
         assertTrue(HomeChrome.hidesStatusBar(adminUnlocked = false))
         assertFalse(HomeChrome.hidesStatusBar(adminUnlocked = true))
     }
+
+    @Test
+    fun navigationBarStaysVisibleClearAndDark() {
+        assertFalse(HomeChrome.hidesNavigationBar())
+        assertTrue(HomeChrome.navigationBarTransparent())
+        assertTrue(HomeChrome.lightNavigationBar())
+    }
 }
