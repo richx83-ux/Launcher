@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -19,6 +20,7 @@ import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityAdminOtherBinding
 import com.easyhome.launcher.databinding.ItemHomeWifiBinding
 import com.easyhome.launcher.notices.NoticeAccess
+import com.easyhome.launcher.notices.NoticeReminderController
 import com.easyhome.launcher.ui.launchExternal
 import com.easyhome.launcher.ui.requireAdmin
 import com.easyhome.launcher.ui.showNotice
@@ -73,6 +75,7 @@ class AdminOtherActivity : AppCompatActivity() {
         binding.noticeAccess.setOnClickListener {
             launchExternal(NoticeAccess.settings())
         }
+        binding.noticeReminder.setOnClickListener { askNoticeReminder() }
         binding.screenOffAdmin.setOnClickListener {
             if (!ScreenOff.allowed(this)) launchExternal(ScreenOff.enableIntent(this))
         }
@@ -102,6 +105,7 @@ class AdminOtherActivity : AppCompatActivity() {
         if (!requireAdmin()) return
         bindHomeRole()
         bindNoticeAccess()
+        bindNoticeReminder()
         bindScreenOffAdmin()
         bindHomeWifi()
         bindHomeBackground()
@@ -163,6 +167,34 @@ class AdminOtherActivity : AppCompatActivity() {
         binding.noticeAccess.text = getString(
             if (on) R.string.notice_access_on else R.string.notice_access,
         )
+    }
+
+    private fun bindNoticeReminder() {
+        val minutes = LauncherOptionsStore(this).noticeReminderMinutes()
+        binding.noticeReminder.text = if (minutes == 1) {
+            getString(R.string.notice_reminder_one)
+        } else {
+            getString(R.string.notice_reminder, minutes)
+        }
+    }
+
+    private fun askNoticeReminder() {
+        val view = layoutInflater.inflate(R.layout.dialog_notice_reminder, null)
+        val dialog = AlertDialog.Builder(this).setView(view).create()
+        fun choose(minutes: Int) {
+            LauncherOptionsStore(this).setNoticeReminderMinutes(minutes)
+            NoticeReminderController.restart(this)
+            bindNoticeReminder()
+            dialog.dismiss()
+        }
+        view.findViewById<android.widget.Button>(R.id.notice_reminder_1).setOnClickListener { choose(1) }
+        view.findViewById<android.widget.Button>(R.id.notice_reminder_2).setOnClickListener { choose(2) }
+        view.findViewById<android.widget.Button>(R.id.notice_reminder_5).setOnClickListener { choose(5) }
+        view.findViewById<android.widget.Button>(R.id.notice_reminder_10).setOnClickListener { choose(10) }
+        view.findViewById<android.widget.Button>(R.id.notice_reminder_15).setOnClickListener { choose(15) }
+        view.findViewById<android.widget.Button>(R.id.notice_reminder_30).setOnClickListener { choose(30) }
+        view.findViewById<android.widget.Button>(R.id.notice_reminder_close).setOnClickListener { dialog.dismiss() }
+        dialog.show()
     }
 
     private fun bindScreenOffAdmin() {

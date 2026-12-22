@@ -51,7 +51,11 @@ object NoticeBoard {
         }
         feed = next
         listeners.forEach { it(next) }
+        reminderSync?.invoke()
     }
+
+    @Volatile
+    var reminderSync: (() -> Unit)? = null
 
     fun watch(listener: (NoticeLines.Feed) -> Unit): () -> Unit {
         listeners.add(listener)

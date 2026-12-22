@@ -129,6 +129,16 @@
     <string name="notice_access">Allow call and WhatsApp alerts</string>
     <string name="notice_access_on">Call and WhatsApp alerts are on</string>
     <string name="notice_access_note">Turn this on once. Android asks for notification access. The home screen can then show a large icon for a ringing call or a new WhatsApp.</string>
+    <string name="notice_reminder">Unread reminder: %1$d minutes</string>
+    <string name="notice_reminder_one">Unread reminder: 1 minute</string>
+    <string name="notice_reminder_note">While the phone is on a saved home Wi-Fi, an unread missed call or WhatsApp plays the notification sound again until it is read or cleared. The default is 5 minutes.</string>
+    <string name="notice_reminder_how_often">How often to remind</string>
+    <string name="notice_reminder_1">1 minute</string>
+    <string name="notice_reminder_2">2 minutes</string>
+    <string name="notice_reminder_5">5 minutes</string>
+    <string name="notice_reminder_10">10 minutes</string>
+    <string name="notice_reminder_15">15 minutes</string>
+    <string name="notice_reminder_30">30 minutes</string>
     <string name="screen_off_admin">Allow turning the screen off</string>
     <string name="screen_off_admin_on">Turning the screen off is allowed</string>
     <string name="screen_off_admin_note">Turn this on once. Android asks to make Easy Home a device administrator so it can turn the screen off. If the phone stays flat for 1 minute while Easy Home is open, the screen turns off.</string>

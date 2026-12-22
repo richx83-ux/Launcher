@@ -1,6 +1,7 @@
 package com.easyhome.launcher.apps
 
 import android.content.Context
+import com.easyhome.launcher.policy.NoticeReminder
 
 /**
  * Admin choices that change the home screen. The switch-launcher button stays
@@ -22,9 +23,18 @@ class LauncherOptionsStore(context: Context) {
         prefs.edit().putBoolean(RESET_VOLUME, reset).apply()
     }
 
+    fun noticeReminderMinutes(): Int {
+        return NoticeReminder.minutes(prefs.getInt(NOTICE_REMINDER, NoticeReminder.DEFAULT_MINUTES))
+    }
+
+    fun setNoticeReminderMinutes(minutes: Int) {
+        prefs.edit().putInt(NOTICE_REMINDER, NoticeReminder.minutes(minutes)).apply()
+    }
+
     private companion object {
         const val PREFS = "launcher_options"
         const val SHOW_SWITCH = "show_switch_launcher"
         const val RESET_VOLUME = "reset_volume_to_max"
+        const val NOTICE_REMINDER = "notice_reminder_minutes"
     }
 }

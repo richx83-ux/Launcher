@@ -2,6 +2,9 @@ package com.easyhome.launcher.notices
 
 import android.app.Notification
 import android.app.Person
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -18,10 +21,13 @@ import com.easyhome.launcher.policy.NoticeLines
 class HomeNotificationListener : NotificationListenerService() {
     private val handler = Handler(Looper.getMainLooper())
     private var connectReadsLeft = 0
+    private var wifiCallback: ConnectivityManager.NetworkCallback? = null
 
     override fun onListenerConnected() {
         // Pixel can hand back an empty snapshot at the moment access is turned on.
         connectReadsLeft = 2
+        NoticeBoard.reminderSync = { NoticeReminderController.sync(this) }
+        watchWifi()
         publishActive()
     }
 
@@ -40,12 +46,49 @@ class HomeNotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         handler.removeCallbacksAndMessages(null)
         connectReadsLeft = 0
+        stopWatchingWifi()
+        NoticeBoard.reminderSync = null
         NoticeBoard.replace(emptyList())
+        NoticeReminderController.stop(this)
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        stopWatchingWifi()
+        NoticeReminderController.stop(this)
         super.onDestroy()
+    }
+
+    private fun watchWifi() {
+        if (wifiCallback != null) return
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                handler.post { NoticeReminderController.sync(this@HomeNotificationListener) }
+            }
+            override fun onLost(network: Network) {
+                handler.post { NoticeReminderController.sync(this@HomeNotificationListener) }
+            }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                handler.post { NoticeReminderController.sync(this@HomeNotificationListener) }
+            }
+        }
+        try {
+            connectivity.registerDefaultNetworkCallback(callback)
+            wifiCallback = callback
+        } catch (_: RuntimeException) {
+            // This phone has no network callback.
+        }
+    }
+
+    private fun stopWatchingWifi() {
+        val callback = wifiCallback ?: return
+        wifiCallback = null
+        try {
+            getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback)
+        } catch (_: RuntimeException) {
+            // Already removed.
+        }
     }
 
     /**

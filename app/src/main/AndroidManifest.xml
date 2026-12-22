@@ -200,6 +200,14 @@
         </receiver>
 
         <receiver
+            android:name=".apps.NoticeReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.easyhome.launcher.NOTICE_REMINDER" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".apps.SoundOffReceiver"
             android:exported="false">
             <intent-filter>
