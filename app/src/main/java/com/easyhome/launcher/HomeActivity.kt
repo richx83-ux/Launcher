@@ -37,6 +37,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -146,6 +147,13 @@ class HomeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.homeScroll.fitsSystemWindows = false
+        ViewCompat.setOnApplyWindowInsetsListener(binding.homeScroll) { view, insets ->
+            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            val top = if (AdminSession.unlocked) status.top else 0
+            view.setPadding(0, top, 0, 0)
+            insets
+        }
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -1429,7 +1437,6 @@ class HomeActivity : AppCompatActivity() {
     private fun applyChrome() {
         val admin = AdminSession.unlocked
         StatusBarChrome.apply(window, admin)
-        binding.homeScroll.fitsSystemWindows = admin
         ViewCompat.requestApplyInsets(binding.homeScroll)
     }
 }
