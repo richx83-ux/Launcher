@@ -85,6 +85,7 @@ import com.easyhome.launcher.policy.SwipeLock
 import com.easyhome.launcher.policy.HomeWifi
 import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
+import com.easyhome.launcher.policy.HomeLaunch
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
 import com.easyhome.launcher.ui.HomeBackgroundDrawable
@@ -532,7 +533,8 @@ class HomeActivity : AppCompatActivity() {
         if (tileSizes.isHalf(icon.key, icon.packageName)) applyHalfTile(item)
         item.root.setOnClickListener {
             val shortcuts = PinnedShortcutStore(this)
-            if (!shortcuts.launchShortcut(icon.key)) launchExternal(icon.intent)
+            if (shortcuts.launchShortcut(icon.key)) return@setOnClickListener
+            openHomeIcon(icon)
         }
         if (!AdminSession.unlocked) {
             item.root.setOnLongClickListener(null)
@@ -833,6 +835,19 @@ class HomeActivity : AppCompatActivity() {
         val defaults = HomeCatalog(packageManager).defaultKeys(hidden)
         PinnedHomeStore(this).unpin(key, defaults)
         bindIcons()
+    }
+
+    private fun openHomeIcon(icon: HomeIcon) {
+        val target = icon.intent.component?.packageName ?: icon.packageName
+        if (HomeLaunch.opensInsideHome(target, packageName)) {
+            try {
+                startActivity(Intent(icon.intent).setFlags(0))
+            } catch (e: RuntimeException) {
+                showNotice(getString(R.string.launch_failed))
+            }
+            return
+        }
+        launchExternal(icon.intent)
     }
 
     private fun iconFor(packageName: String) = try {

@@ -153,9 +153,9 @@ class HomeCatalog(private val pm: PackageManager) {
     }
 
     private fun contactsIcon(hidden: Set<String>, labelOf: (Int) -> String): HomeIcon? {
-        val launch = pm.prepareLaunch(easyHomeContactsIntent()) ?: return null
-        val pkg = launch.component?.packageName
-        if (pkg != null && !LauncherPolicy.isListed(pkg, hidden)) return null
+        val launch = easyHomeContactsIntent()
+        if (pm.resolve(launch) == null) return null
+        if (!LauncherPolicy.isListed(EASY_HOME, hidden)) return null
         return HomeIcon(
             key = "contacts",
             label = labelOf(R.string.tile_contacts),
