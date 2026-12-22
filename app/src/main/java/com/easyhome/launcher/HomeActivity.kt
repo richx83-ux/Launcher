@@ -37,7 +37,6 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -58,7 +57,6 @@ import com.easyhome.launcher.apps.HomeIcon
 import com.easyhome.launcher.apps.HomeBackgroundStore
 import com.easyhome.launcher.apps.HomeWifiStore
 import com.easyhome.launcher.apps.LauncherOptionsStore
-import com.easyhome.launcher.apps.NavActions
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.PinnedHomeStore
 import com.easyhome.launcher.apps.PinnedShortcutStore
@@ -148,14 +146,6 @@ class HomeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.homeScroll.fitsSystemWindows = false
-        ViewCompat.setOnApplyWindowInsetsListener(binding.homeScroll) { view, insets ->
-            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val top = if (AdminSession.unlocked) status.top else 0
-            // The launcher draws its own Back and Home under the scroll.
-            view.setPadding(0, top, 0, 0)
-            insets
-        }
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -168,11 +158,6 @@ class HomeActivity : AppCompatActivity() {
         binding.dayDate.setOnTouchListener { _, event -> onClockTouch(event, countTaps = false) }
         binding.wifiStatus.setOnClickListener { onWifiBannerTap() }
         binding.wifiSymbol.setOnTouchListener { _, _ -> true }
-        binding.navBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        binding.navHome.setOnClickListener {
-            binding.homeScroll.smoothScrollTo(0, 0)
-            NavActions.goHome(this)
-        }
         watchVolume()
         watchRinger()
         watchScreen()
@@ -1444,6 +1429,7 @@ class HomeActivity : AppCompatActivity() {
     private fun applyChrome() {
         val admin = AdminSession.unlocked
         StatusBarChrome.apply(window, admin)
+        binding.homeScroll.fitsSystemWindows = admin
         ViewCompat.requestApplyInsets(binding.homeScroll)
     }
 }
