@@ -22,6 +22,13 @@
     <string name="contacts_whatsapp_call_cd">WhatsApp call %1$s</string>
     <string name="contacts_whatsapp_missing">WhatsApp is not on this phone.</string>
     <string name="contacts_whatsapp_call_fallback">WhatsApp cannot start that call from here. Opening WhatsApp instead.</string>
+    <string name="contacts_search">Find a name</string>
+    <string name="contacts_favourites">Favourites</string>
+    <string name="contacts_all">Contacts</string>
+    <string name="contacts_no_match">No contact matches that name.</string>
+    <string name="contacts_confirm_call">Tap Call again to phone %1$s.</string>
+    <string name="contacts_confirm_whatsapp_call">Tap WhatsApp call again to call %1$s.</string>
+    <string name="contacts_tap_again">Tap again</string>
     <string name="tile_whatsapp">WhatsApp</string>
     <string name="tile_camera">Camera</string>
     <string name="tile_gallery">Photos</string>

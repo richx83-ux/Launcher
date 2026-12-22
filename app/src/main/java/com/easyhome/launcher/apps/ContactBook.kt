@@ -14,6 +14,7 @@ data class PhoneContact(
     val name: String,
     val numbers: List<ContactNumber>,
     val callNumber: String,
+    val starred: Boolean,
 )
 
 /** Reads contacts that have a phone number. Needs READ_CONTACTS. */
@@ -28,6 +29,7 @@ class ContactBook(context: Context) {
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
             ContactsContract.CommonDataKinds.Phone.NUMBER,
             ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
+            ContactsContract.CommonDataKinds.Phone.STARRED,
         )
         resolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -41,15 +43,18 @@ class ContactBook(context: Context) {
             val nameCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
             val numberCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
             val primaryCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY)
+            val starredCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.STARRED)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val lookup = cursor.getString(lookupCol)
                 val name = ContactList.displayName(cursor.getString(nameCol))
                 val number = cursor.getString(numberCol).orEmpty()
                 val primary = cursor.getInt(primaryCol) != 0
+                val starred = cursor.getInt(starredCol) != 0
                 val row = grouped.getOrPut(id) { MutableContact(id, lookup, name) }
                 if (row.name.isBlank() && name.isNotBlank()) row.name = name
                 if (row.lookupKey.isNullOrBlank() && !lookup.isNullOrBlank()) row.lookupKey = lookup
+                if (starred) row.starred = true
                 row.numbers += ContactNumber(number, primary)
             }
         }
@@ -61,6 +66,7 @@ class ContactBook(context: Context) {
                 name = row.name,
                 numbers = ContactList.usableNumbers(row.numbers),
                 callNumber = call,
+                starred = row.starred,
             )
         }.sortedWith { a, b -> a.name.compareTo(b.name, ignoreCase = true) }
     }
@@ -107,6 +113,7 @@ class ContactBook(context: Context) {
         val id: Long,
         var lookupKey: String?,
         var name: String,
+        var starred: Boolean = false,
         val numbers: MutableList<ContactNumber> = mutableListOf(),
     )
 }

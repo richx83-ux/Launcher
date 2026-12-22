@@ -22,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.easyhome.launcher.apps.ContactBook
@@ -30,7 +31,10 @@ import com.easyhome.launcher.apps.PhoneContact
 import com.easyhome.launcher.apps.resolve
 import com.easyhome.launcher.databinding.ActivityContactsBinding
 import com.easyhome.launcher.databinding.ItemContactBinding
+import com.easyhome.launcher.databinding.ItemContactSectionBinding
+import com.easyhome.launcher.policy.CallConfirm
 import com.easyhome.launcher.policy.ContactActions
+import com.easyhome.launcher.policy.ContactBrowse
 import com.easyhome.launcher.policy.ContactEditGesture
 import com.easyhome.launcher.ui.launchExternal
 import com.easyhome.launcher.ui.showNotice
@@ -50,8 +54,14 @@ class ContactsActivity : AppCompatActivity() {
     private var tapContactId: Long? = null
     private var tapCount = 0
     private var lastTapUptime = 0L
+    private var loaded: List<PhoneContact> = emptyList()
+    private var contactsLoaded = false
+    private var confirmContactId: Long? = null
+    private var confirmAction: String? = null
     private val adapter = ContactAdapter(
         expandedId = { expandedId },
+        confirmContactId = { confirmContactId },
+        confirmAction = { confirmAction },
         onHeaderTap = { contact -> onHeaderTap(contact) },
         onWhatsAppChat = { contact -> openWhatsAppChat(contact) },
         onMessages = { contact -> openMessages(contact) },
@@ -87,6 +97,7 @@ class ContactsActivity : AppCompatActivity() {
         binding.list.layoutManager = LinearLayoutManager(this)
         binding.list.adapter = adapter
         binding.list.itemAnimator = null
+        binding.search.doAfterTextChanged { applyFilter() }
         if (!hasPermission(Manifest.permission.READ_CONTACTS)) askForContacts()
     }
 
@@ -111,7 +122,10 @@ class ContactsActivity : AppCompatActivity() {
     }
 
     private fun showNeedContacts() {
+        loaded = emptyList()
+        contactsLoaded = false
         adapter.submit(emptyList())
+        binding.search.isVisible = false
         binding.list.isVisible = false
         binding.message.isVisible = true
         binding.message.setText(R.string.contacts_need_permission)
@@ -123,6 +137,7 @@ class ContactsActivity : AppCompatActivity() {
         binding.message.isVisible = true
         binding.message.setText(R.string.loading)
         binding.list.isVisible = false
+        binding.search.isVisible = false
         val ticket = ++generation
         try {
             executor.execute {
@@ -139,11 +154,10 @@ class ContactsActivity : AppCompatActivity() {
                         showNeedContacts()
                         return@post
                     }
-                    adapter.submit(rows)
-                    val empty = rows.isEmpty()
-                    binding.list.isVisible = !empty
-                    binding.message.isVisible = empty
-                    if (empty) binding.message.setText(R.string.contacts_empty)
+                    loaded = rows
+                    contactsLoaded = true
+                    binding.search.isVisible = rows.isNotEmpty()
+                    applyFilter()
                 }
             }
         } catch (_: RejectedExecutionException) {
@@ -162,7 +176,51 @@ class ContactsActivity : AppCompatActivity() {
             openEditor(contact)
             return
         }
+        clearConfirm()
         expandedId = if (expandedId == contact.id) null else contact.id
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun applyFilter() {
+        if (!contactsLoaded) return
+        val query = binding.search.text?.toString().orEmpty()
+        val favourites = ContactBrowse.favourites(loaded, { it.starred }, { it.name }, query)
+        val others = ContactBrowse.others(loaded, { it.starred }, { it.name }, query)
+        val rows = buildList {
+            if (favourites.isNotEmpty()) {
+                add(ContactListItem.Section(getString(R.string.contacts_favourites)))
+                favourites.forEach { add(ContactListItem.Person(it)) }
+            }
+            if (others.isNotEmpty()) {
+                if (favourites.isNotEmpty()) add(ContactListItem.Section(getString(R.string.contacts_all)))
+                others.forEach { add(ContactListItem.Person(it)) }
+            }
+        }
+        adapter.submit(rows)
+        val empty = rows.isEmpty()
+        binding.list.isVisible = !empty
+        binding.message.isVisible = empty
+        if (empty) {
+            binding.message.setText(
+                if (loaded.isEmpty()) R.string.contacts_empty else R.string.contacts_no_match,
+            )
+        }
+    }
+
+    private fun clearConfirm() {
+        confirmContactId = null
+        confirmAction = null
+    }
+
+    private fun askOrConfirm(contact: PhoneContact, action: String, start: () -> Unit) {
+        if (CallConfirm.confirmed(confirmContactId, confirmAction, contact.id, action)) {
+            clearConfirm()
+            adapter.notifyDataSetChanged()
+            start()
+            return
+        }
+        confirmContactId = contact.id
+        confirmAction = action
         adapter.notifyDataSetChanged()
     }
 
@@ -200,6 +258,10 @@ class ContactsActivity : AppCompatActivity() {
     }
 
     private fun onPhoneCall(contact: PhoneContact) {
+        askOrConfirm(contact, ACTION_PHONE) { startPhoneCall(contact) }
+    }
+
+    private fun startPhoneCall(contact: PhoneContact) {
         val number = contact.callNumber
         if (hasPermission(Manifest.permission.CALL_PHONE)) {
             placeCall(number)
@@ -210,6 +272,10 @@ class ContactsActivity : AppCompatActivity() {
     }
 
     private fun openWhatsAppCall(contact: PhoneContact) {
+        askOrConfirm(contact, ACTION_WHATSAPP_CALL) { startWhatsAppCall(contact) }
+    }
+
+    private fun startWhatsAppCall(contact: PhoneContact) {
         val pkg = whatsAppPackage()
         if (pkg == null) {
             showNotice(getString(R.string.contacts_whatsapp_missing))
@@ -273,19 +339,21 @@ class ContactsActivity : AppCompatActivity() {
 
     private class ContactAdapter(
         private val expandedId: () -> Long?,
+        private val confirmContactId: () -> Long?,
+        private val confirmAction: () -> String?,
         private val onHeaderTap: (PhoneContact) -> Unit,
         private val onWhatsAppChat: (PhoneContact) -> Unit,
         private val onMessages: (PhoneContact) -> Unit,
         private val onPhoneCall: (PhoneContact) -> Unit,
         private val onWhatsAppCall: (PhoneContact) -> Unit,
         private val loadPhoto: (Long) -> android.graphics.Bitmap?,
-    ) : RecyclerView.Adapter<ContactAdapter.Holder>() {
-        private val rows = mutableListOf<PhoneContact>()
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private val rows = mutableListOf<ContactListItem>()
         private val photos = HashMap<Long, android.graphics.Bitmap?>()
         private val mainHandler = Handler(Looper.getMainLooper())
         private val photoExecutor = Executors.newSingleThreadExecutor()
 
-        fun submit(next: List<PhoneContact>) {
+        fun submit(next: List<ContactListItem>) {
             rows.clear()
             rows.addAll(next)
             notifyDataSetChanged()
@@ -297,8 +365,19 @@ class ContactsActivity : AppCompatActivity() {
 
         override fun getItemCount(): Int = rows.size
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val binding = ItemContactBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        override fun getItemViewType(position: Int): Int {
+            return when (rows[position]) {
+                is ContactListItem.Section -> TYPE_SECTION
+                is ContactListItem.Person -> TYPE_PERSON
+            }
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            if (viewType == TYPE_SECTION) {
+                return SectionHolder(ItemContactSectionBinding.inflate(inflater, parent, false))
+            }
+            val binding = ItemContactBinding.inflate(inflater, parent, false)
             binding.photo.outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
                     outline.setOval(0, 0, view.width, view.height)
@@ -308,8 +387,22 @@ class ContactsActivity : AppCompatActivity() {
             return Holder(binding)
         }
 
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            holder.bind(rows[position])
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (val row = rows[position]) {
+                is ContactListItem.Section -> (holder as SectionHolder).bind(row)
+                is ContactListItem.Person -> (holder as Holder).bind(row.contact)
+            }
+        }
+
+        private class SectionHolder(
+            private val binding: ItemContactSectionBinding,
+        ) : RecyclerView.ViewHolder(binding.root) {
+            fun bind(row: ContactListItem.Section) {
+                binding.sectionTitle.text = row.title
+                if (Build.VERSION.SDK_INT >= 28) {
+                    binding.sectionTitle.isAccessibilityHeading = true
+                }
+            }
         }
 
         inner class Holder(
@@ -326,6 +419,20 @@ class ContactsActivity : AppCompatActivity() {
                 binding.header.setOnClickListener { onHeaderTap(contact) }
                 val open = expandedId() == contact.id
                 binding.actions.isVisible = open
+                val pendingHere = confirmContactId() == contact.id
+                val phonePending = pendingHere && confirmAction() == ACTION_PHONE
+                val whatsPending = pendingHere && confirmAction() == ACTION_WHATSAPP_CALL
+                binding.confirm.isVisible = open && (phonePending || whatsPending)
+                binding.confirm.text = binding.root.context.getString(
+                    if (whatsPending) R.string.contacts_confirm_whatsapp_call else R.string.contacts_confirm_call,
+                    name,
+                )
+                binding.phoneCallLabel.setText(
+                    if (phonePending) R.string.contacts_tap_again else R.string.contacts_phone_call,
+                )
+                binding.whatsappCallLabel.setText(
+                    if (whatsPending) R.string.contacts_tap_again else R.string.contacts_whatsapp_call,
+                )
                 binding.whatsappChat.contentDescription = binding.root.context.getString(
                     R.string.contacts_whatsapp_cd,
                     name,
@@ -377,5 +484,14 @@ class ContactsActivity : AppCompatActivity() {
 
     private companion object {
         const val PHOTO_SIDE = 192
+        const val ACTION_PHONE = "phone"
+        const val ACTION_WHATSAPP_CALL = "whatsapp_call"
+        const val TYPE_SECTION = 0
+        const val TYPE_PERSON = 1
     }
+}
+
+private sealed interface ContactListItem {
+    data class Section(val title: String) : ContactListItem
+    data class Person(val contact: PhoneContact) : ContactListItem
 }

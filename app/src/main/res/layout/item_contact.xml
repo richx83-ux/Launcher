@@ -67,6 +67,16 @@
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/confirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_body"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/whatsapp_heading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -105,6 +115,7 @@
                     android:src="@drawable/ic_whatsapp_call" />
 
                 <TextView
+                    android:id="@+id/whatsapp_call_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -188,6 +199,7 @@
                     android:src="@drawable/ic_phone_dark" />
 
                 <TextView
+                    android:id="@+id/phone_call_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"

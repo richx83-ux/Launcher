@@ -162,7 +162,8 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ContactsActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".HiddenAppsActivity"
             android:exported="false"
