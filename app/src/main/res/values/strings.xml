@@ -133,6 +133,9 @@
     <string name="nav_home">Home</string>
     <string name="nav_recents">Recents</string>
     <string name="nav_recents_failed">Recents could not be opened.</string>
+    <string name="recents_access">Easy Home Recents</string>
+    <string name="recents_access_on">Recents button is on</string>
+    <string name="recents_access_note">Turn this on once. Android asks for accessibility. The large Recents button can then open the phone overview.</string>
     <string name="find_app">Find an app</string>
     <string name="loading">Loading...</string>
 

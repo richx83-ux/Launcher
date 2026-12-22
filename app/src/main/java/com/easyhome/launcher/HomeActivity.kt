@@ -174,9 +174,12 @@ class HomeActivity : AppCompatActivity() {
             NavActions.goHome(this)
         }
         binding.navRecents.setOnClickListener {
-            if (!NavActions.openRecents(this)) {
-                showNotice(getString(R.string.nav_recents_failed))
+            if (NavActions.openRecents(this)) return@setOnClickListener
+            if (!com.easyhome.launcher.notices.RecentsAccess.allowed(this)) {
+                launchExternal(com.easyhome.launcher.notices.RecentsAccess.settings())
+                return@setOnClickListener
             }
+            showNotice(getString(R.string.nav_recents_failed))
         }
         watchVolume()
         watchRinger()
