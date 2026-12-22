@@ -4,6 +4,12 @@
 
     <string name="tile_phone">Phone</string>
     <string name="tile_contacts">Contacts</string>
+    <string name="contacts_need_permission">Easy Home needs permission to show contacts and to call them. Tap Allow.</string>
+    <string name="contacts_allow">Allow</string>
+    <string name="contacts_empty">No contacts with a phone number.</string>
+    <string name="contacts_no_name">No name</string>
+    <string name="contacts_call_cd">Call %1$s, %2$s</string>
+    <string name="contacts_call_failed">That call could not be started.</string>
     <string name="tile_whatsapp">WhatsApp</string>
     <string name="tile_camera">Camera</string>
     <string name="tile_gallery">Photos</string>

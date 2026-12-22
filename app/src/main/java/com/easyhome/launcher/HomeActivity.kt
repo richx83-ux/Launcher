@@ -524,7 +524,11 @@ class HomeActivity : AppCompatActivity() {
         item.icon.outlineProvider = if (roundPhoto) roundIconOutline else ViewOutlineProvider.BACKGROUND
         item.icon.clipToOutline = roundPhoto
         item.icon.isVisible = true
-        item.icon.setImageDrawable(icon.icon ?: icon.packageName?.let { iconFor(it) })
+        item.icon.setImageDrawable(
+            icon.icon
+                ?: icon.packageName?.let { iconFor(it) }
+                ?: if (icon.key == "contacts") ContextCompat.getDrawable(this, R.drawable.ic_contacts) else null,
+        )
         if (tileSizes.isHalf(icon.key, icon.packageName)) applyHalfTile(item)
         item.root.setOnClickListener {
             val shortcuts = PinnedShortcutStore(this)

@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.provider.AlarmClock
-import android.provider.ContactsContract
 import android.provider.MediaStore
 import com.easyhome.launcher.R
 import com.easyhome.launcher.policy.HomePins
@@ -42,7 +41,7 @@ class HomeCatalog(private val pm: PackageManager) {
             if (availableId(id, source, hidden) != null) keys += id
         }
         add("phone", phoneIntent())
-        add("contacts", contactsIntent())
+        add("contacts", easyHomeContactsIntent())
         add("whatsapp", whatsAppLaunch())
         whatsAppShortcuts(hidden).forEach { keys += it.id }
         add("camera", cameraIntent())
@@ -66,6 +65,7 @@ class HomeCatalog(private val pm: PackageManager) {
             }
             return HomeIcon(key, label, launch, pkg)
         }
+        if (key == "contacts") return contactsIcon(hidden, labelOf)
         val source = sourceFor(key) ?: return null
         val raw = source.second ?: return null
         val launch = pm.prepareLaunch(raw) ?: return null
@@ -77,6 +77,8 @@ class HomeCatalog(private val pm: PackageManager) {
     /** Core tiles share a key with the app that opens them, so they are not pinned twice. */
     fun pinKeyForPackage(pkg: String): String {
         for (id in CORE_IDS) {
+            // Everyday Contacts is Easy Home's own screen, not the phone contacts app.
+            if (id == "contacts") continue
             val source = sourceFor(id) ?: continue
             val launch = source.second?.let { pm.prepareLaunch(it) } ?: continue
             if (launch.component?.packageName == pkg) return id
@@ -87,7 +89,7 @@ class HomeCatalog(private val pm: PackageManager) {
     fun tiles(hidden: Set<String>): List<HomeTile> {
         return listOfNotNull(
             tile("phone", R.string.tile_phone, phoneIntent(), hidden),
-            tile("contacts", R.string.tile_contacts, contactsIntent(), hidden),
+            tile("contacts", R.string.tile_contacts, easyHomeContactsIntent(), hidden),
             tile("whatsapp", R.string.tile_whatsapp, whatsAppLaunch(), hidden),
             tile("camera", R.string.tile_camera, cameraIntent(), hidden),
             tile("gallery", R.string.tile_gallery, galleryIntent(), hidden),
@@ -145,16 +147,39 @@ class HomeCatalog(private val pm: PackageManager) {
         ) ?: dial
     }
 
-    private fun contactsIntent(): Intent {
-        val category = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CONTACTS)
-        if (pm.resolve(category) != null) return category
-        val view = Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)
-        if (pm.resolve(view) != null) return view
-        return knownLaunch(
+    /** Everyday Contacts opens Easy Home, not the phone contacts app. */
+    private fun easyHomeContactsIntent(): Intent {
+        return Intent().setClassName(EASY_HOME, CONTACTS_ACTIVITY)
+    }
+
+    private fun contactsIcon(hidden: Set<String>, labelOf: (Int) -> String): HomeIcon? {
+        val launch = pm.prepareLaunch(easyHomeContactsIntent()) ?: return null
+        val pkg = launch.component?.packageName
+        if (pkg != null && !LauncherPolicy.isListed(pkg, hidden)) return null
+        return HomeIcon(
+            key = "contacts",
+            label = labelOf(R.string.tile_contacts),
+            intent = launch,
+            packageName = null,
+            icon = systemContactsIcon(),
+        )
+    }
+
+    private fun systemContactsIcon(): Drawable? {
+        val packages = listOf(
+            "com.samsung.android.contacts",
             "com.google.android.contacts",
             "com.android.contacts",
-            "com.samsung.android.contacts",
-        ) ?: category
+        )
+        for (pkg in packages) {
+            val info = pm.application(pkg) ?: continue
+            try {
+                return info.loadIcon(pm)
+            } catch (_: RuntimeException) {
+                // Try the next contacts app.
+            }
+        }
+        return null
     }
 
     private fun cameraIntent(): Intent {
@@ -223,7 +248,7 @@ class HomeCatalog(private val pm: PackageManager) {
     private fun sourceFor(key: String): Pair<Int, Intent?>? {
         return when (key) {
             "phone" -> R.string.tile_phone to phoneIntent()
-            "contacts" -> R.string.tile_contacts to contactsIntent()
+            "contacts" -> R.string.tile_contacts to easyHomeContactsIntent()
             "whatsapp" -> R.string.tile_whatsapp to whatsAppLaunch()
             "camera" -> R.string.tile_camera to cameraIntent()
             "gallery" -> R.string.tile_gallery to galleryIntent()
@@ -281,6 +306,8 @@ class HomeCatalog(private val pm: PackageManager) {
         const val WHATSAPP = "com.whatsapp"
         const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
         const val PKG_PREFIX = "pkg:"
+        const val EASY_HOME = "com.easyhome.launcher"
+        const val CONTACTS_ACTIVITY = "com.easyhome.launcher.ContactsActivity"
         val CORE_IDS = listOf(
             "phone",
             "contacts",

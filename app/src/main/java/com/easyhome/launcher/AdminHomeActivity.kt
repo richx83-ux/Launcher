@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
@@ -75,7 +76,9 @@ class AdminHomeActivity : AppCompatActivity() {
             val missing = if (icon == null) getString(R.string.not_on_phone) else null
             card.subtitle.isVisible = !missing.isNullOrBlank()
             card.subtitle.text = missing
-            val picture = icon?.icon ?: icon?.packageName?.let { packageIcon(it) }
+            val picture = icon?.icon
+                ?: icon?.packageName?.let { packageIcon(it) }
+                ?: if (key == "contacts") ContextCompat.getDrawable(this, R.drawable.ic_contacts) else null
             card.icon.isVisible = picture != null
             card.icon.setImageDrawable(picture)
             val heightLabel = getString(if (half) R.string.tile_use_full else R.string.tile_use_half)
