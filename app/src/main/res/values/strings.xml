@@ -10,6 +10,16 @@
     <string name="contacts_no_name">No name</string>
     <string name="contacts_call_cd">Call %1$s, %2$s</string>
     <string name="contacts_call_failed">That call could not be started.</string>
+    <string name="contacts_expand_cd">Show ways to contact %1$s</string>
+    <string name="contacts_whatsapp">WhatsApp</string>
+    <string name="contacts_messages">Messages</string>
+    <string name="contacts_phone_call">Call</string>
+    <string name="contacts_whatsapp_call">WhatsApp call</string>
+    <string name="contacts_whatsapp_cd">WhatsApp chat with %1$s</string>
+    <string name="contacts_messages_cd">Message %1$s</string>
+    <string name="contacts_whatsapp_call_cd">WhatsApp call %1$s</string>
+    <string name="contacts_whatsapp_missing">WhatsApp is not on this phone.</string>
+    <string name="contacts_whatsapp_call_fallback">WhatsApp cannot start that call from here. Opening WhatsApp instead.</string>
     <string name="tile_whatsapp">WhatsApp</string>
     <string name="tile_camera">Camera</string>
     <string name="tile_gallery">Photos</string>

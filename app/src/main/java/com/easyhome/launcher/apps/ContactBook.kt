@@ -10,6 +10,7 @@ import com.easyhome.launcher.policy.ContactNumber
 
 data class PhoneContact(
     val id: Long,
+    val lookupKey: String?,
     val name: String,
     val numbers: List<ContactNumber>,
     val callNumber: String,
@@ -23,6 +24,7 @@ class ContactBook(context: Context) {
         val grouped = LinkedHashMap<Long, MutableContact>()
         val projection = arrayOf(
             ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+            ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
             ContactsContract.CommonDataKinds.Phone.NUMBER,
             ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
@@ -35,16 +37,19 @@ class ContactBook(context: Context) {
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC",
         )?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+            val lookupCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY)
             val nameCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
             val numberCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
             val primaryCol = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
+                val lookup = cursor.getString(lookupCol)
                 val name = ContactList.displayName(cursor.getString(nameCol))
                 val number = cursor.getString(numberCol).orEmpty()
                 val primary = cursor.getInt(primaryCol) != 0
-                val row = grouped.getOrPut(id) { MutableContact(id, name) }
+                val row = grouped.getOrPut(id) { MutableContact(id, lookup, name) }
                 if (row.name.isBlank() && name.isNotBlank()) row.name = name
+                if (row.lookupKey.isNullOrBlank() && !lookup.isNullOrBlank()) row.lookupKey = lookup
                 row.numbers += ContactNumber(number, primary)
             }
         }
@@ -52,11 +57,29 @@ class ContactBook(context: Context) {
             val call = ContactList.callNumber(row.numbers) ?: return@mapNotNull null
             PhoneContact(
                 id = row.id,
+                lookupKey = row.lookupKey,
                 name = row.name,
                 numbers = ContactList.usableNumbers(row.numbers),
                 callNumber = call,
             )
         }.sortedWith { a, b -> a.name.compareTo(b.name, ignoreCase = true) }
+    }
+
+    /** WhatsApp data row for this contact, or null when WhatsApp has not synced that action. */
+    fun whatsAppDataId(contactId: Long, mimeType: String): Long? {
+        return try {
+            resolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                arrayOf(ContactsContract.Data._ID),
+                "${ContactsContract.Data.CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE}=?",
+                arrayOf(contactId.toString(), mimeType),
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) else null
+            }
+        } catch (_: RuntimeException) {
+            null
+        }
     }
 
     fun photo(contactId: Long, maxSide: Int): Bitmap? {
@@ -82,6 +105,7 @@ class ContactBook(context: Context) {
 
     private class MutableContact(
         val id: Long,
+        var lookupKey: String?,
         var name: String,
         val numbers: MutableList<ContactNumber> = mutableListOf(),
     )

@@ -1,6 +1,7 @@
 package com.easyhome.launcher
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Outline
@@ -9,6 +10,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.provider.ContactsContract
+import android.telephony.PhoneNumberUtils
+import android.telephony.TelephonyManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,15 +25,20 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.easyhome.launcher.apps.ContactBook
+import com.easyhome.launcher.apps.HomeCatalog
 import com.easyhome.launcher.apps.PhoneContact
+import com.easyhome.launcher.apps.resolve
 import com.easyhome.launcher.databinding.ActivityContactsBinding
 import com.easyhome.launcher.databinding.ItemContactBinding
+import com.easyhome.launcher.policy.ContactActions
+import com.easyhome.launcher.policy.ContactEditGesture
 import com.easyhome.launcher.ui.launchExternal
 import com.easyhome.launcher.ui.showNotice
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
-/** Everyday contacts. A tap calls that person. */
+/** Everyday contacts. A tap expands the row. */
 class ContactsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityContactsBinding
     private val book by lazy { ContactBook(this) }
@@ -36,8 +46,17 @@ class ContactsActivity : AppCompatActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var generation = 0
     private var pendingCall: String? = null
+    private var expandedId: Long? = null
+    private var tapContactId: Long? = null
+    private var tapCount = 0
+    private var lastTapUptime = 0L
     private val adapter = ContactAdapter(
-        onCall = { contact -> onContactTap(contact) },
+        expandedId = { expandedId },
+        onHeaderTap = { contact -> onHeaderTap(contact) },
+        onWhatsAppChat = { contact -> openWhatsAppChat(contact) },
+        onMessages = { contact -> openMessages(contact) },
+        onPhoneCall = { contact -> onPhoneCall(contact) },
+        onWhatsAppCall = { contact -> openWhatsAppCall(contact) },
         loadPhoto = { id -> book.photo(id, PHOTO_SIDE) },
     )
 
@@ -132,7 +151,55 @@ class ContactsActivity : AppCompatActivity() {
         }
     }
 
-    private fun onContactTap(contact: PhoneContact) {
+    private fun onHeaderTap(contact: PhoneContact) {
+        val now = SystemClock.uptimeMillis()
+        val same = tapContactId == contact.id
+        tapCount = ContactEditGesture.nextCount(tapCount, same, now - lastTapUptime)
+        tapContactId = contact.id
+        lastTapUptime = now
+        if (ContactEditGesture.ready(tapCount)) {
+            tapCount = 0
+            openEditor(contact)
+            return
+        }
+        expandedId = if (expandedId == contact.id) null else contact.id
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun openEditor(contact: PhoneContact) {
+        val uri = if (!contact.lookupKey.isNullOrBlank()) {
+            ContactsContract.Contacts.getLookupUri(contact.id, contact.lookupKey)
+        } else {
+            ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contact.id)
+        }
+        launchExternal(Intent(Intent.ACTION_EDIT).setDataAndType(uri, ContactsContract.Contacts.CONTENT_ITEM_TYPE))
+    }
+
+    private fun openWhatsAppChat(contact: PhoneContact) {
+        val pkg = whatsAppPackage()
+        if (pkg == null) {
+            showNotice(getString(R.string.contacts_whatsapp_missing))
+            return
+        }
+        val profileId = book.whatsAppDataId(contact.id, ContactActions.profileMime(pkg))
+        if (profileId != null) {
+            launchExternal(whatsAppDataIntent(pkg, profileId, ContactActions.profileMime(pkg)))
+            return
+        }
+        val digits = whatsAppDigits(contact.callNumber)
+        if (digits.isEmpty()) {
+            showNotice(getString(R.string.launch_failed))
+            return
+        }
+        val chat = Intent(Intent.ACTION_VIEW, Uri.parse(ContactActions.whatsAppChatUrl(digits))).setPackage(pkg)
+        launchExternal(chat)
+    }
+
+    private fun openMessages(contact: PhoneContact) {
+        launchExternal(Intent(Intent.ACTION_SENDTO, Uri.parse(ContactActions.smsUri(contact.callNumber))))
+    }
+
+    private fun onPhoneCall(contact: PhoneContact) {
         val number = contact.callNumber
         if (hasPermission(Manifest.permission.CALL_PHONE)) {
             placeCall(number)
@@ -140,6 +207,30 @@ class ContactsActivity : AppCompatActivity() {
         }
         pendingCall = number
         callPermission.launch(Manifest.permission.CALL_PHONE)
+    }
+
+    private fun openWhatsAppCall(contact: PhoneContact) {
+        val pkg = whatsAppPackage()
+        if (pkg == null) {
+            showNotice(getString(R.string.contacts_whatsapp_missing))
+            return
+        }
+        val voiceMime = ContactActions.voiceMime(pkg)
+        val voiceId = book.whatsAppDataId(contact.id, voiceMime)
+        if (voiceId != null) {
+            val call = whatsAppDataIntent(pkg, voiceId, voiceMime)
+            if (packageManager.resolve(call) != null) {
+                launchExternal(call)
+                return
+            }
+        }
+        showNotice(getString(R.string.contacts_whatsapp_call_fallback))
+        openWhatsAppChat(contact)
+    }
+
+    private fun whatsAppDataIntent(pkg: String, dataId: Long, mimeType: String): Intent {
+        val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataId)
+        return Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeType).setPackage(pkg)
     }
 
     private fun placeCall(number: String) {
@@ -157,12 +248,36 @@ class ContactsActivity : AppCompatActivity() {
         launchExternal(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
     }
 
+    private fun whatsAppPackage(): String? = HomeCatalog(packageManager).whatsAppPackage()
+
+    private fun whatsAppDigits(number: String): String {
+        val country = phoneCountry()
+        val e164 = if (country.isNullOrBlank()) {
+            null
+        } else {
+            PhoneNumberUtils.formatNumberToE164(number, country)
+        }
+        return ContactActions.digits(e164 ?: number)
+    }
+
+    private fun phoneCountry(): String? {
+        val telephony = getSystemService(TelephonyManager::class.java)
+        val sim = telephony?.simCountryIso?.takeIf { it.isNotBlank() }
+        val network = telephony?.networkCountryIso?.takeIf { it.isNotBlank() }
+        return (sim ?: network ?: Locale.getDefault().country)?.uppercase(Locale.US)
+    }
+
     private fun hasPermission(permission: String): Boolean {
         return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
     }
 
     private class ContactAdapter(
-        private val onCall: (PhoneContact) -> Unit,
+        private val expandedId: () -> Long?,
+        private val onHeaderTap: (PhoneContact) -> Unit,
+        private val onWhatsAppChat: (PhoneContact) -> Unit,
+        private val onMessages: (PhoneContact) -> Unit,
+        private val onPhoneCall: (PhoneContact) -> Unit,
+        private val onWhatsAppCall: (PhoneContact) -> Unit,
         private val loadPhoto: (Long) -> android.graphics.Bitmap?,
     ) : RecyclerView.Adapter<ContactAdapter.Holder>() {
         private val rows = mutableListOf<PhoneContact>()
@@ -204,12 +319,34 @@ class ContactsActivity : AppCompatActivity() {
                 val name = contact.name.ifBlank { binding.root.context.getString(R.string.contacts_no_name) }
                 binding.name.text = name
                 binding.number.text = contact.callNumber
-                binding.root.contentDescription = binding.root.context.getString(
+                binding.header.contentDescription = binding.root.context.getString(
+                    R.string.contacts_expand_cd,
+                    name,
+                )
+                binding.header.setOnClickListener { onHeaderTap(contact) }
+                val open = expandedId() == contact.id
+                binding.actions.isVisible = open
+                binding.whatsappChat.contentDescription = binding.root.context.getString(
+                    R.string.contacts_whatsapp_cd,
+                    name,
+                )
+                binding.messages.contentDescription = binding.root.context.getString(
+                    R.string.contacts_messages_cd,
+                    name,
+                )
+                binding.phoneCall.contentDescription = binding.root.context.getString(
                     R.string.contacts_call_cd,
                     name,
                     contact.callNumber,
                 )
-                binding.root.setOnClickListener { onCall(contact) }
+                binding.whatsappCall.contentDescription = binding.root.context.getString(
+                    R.string.contacts_whatsapp_call_cd,
+                    name,
+                )
+                binding.whatsappChat.setOnClickListener { onWhatsAppChat(contact) }
+                binding.messages.setOnClickListener { onMessages(contact) }
+                binding.phoneCall.setOnClickListener { onPhoneCall(contact) }
+                binding.whatsappCall.setOnClickListener { onWhatsAppCall(contact) }
                 binding.photo.setImageResource(R.drawable.ic_contacts)
                 val cached = photos[contact.id]
                 if (photos.containsKey(contact.id)) {
