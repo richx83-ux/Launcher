@@ -12,7 +12,9 @@
     <string name="contacts_call_failed">That call could not be started.</string>
     <string name="contacts_expand_cd">Show ways to contact %1$s</string>
     <string name="contacts_whatsapp">WhatsApp</string>
+    <string name="contacts_whatsapp_message">WhatsApp message</string>
     <string name="contacts_messages">Messages</string>
+    <string name="contacts_phone_section">Phone</string>
     <string name="contacts_phone_call">Call</string>
     <string name="contacts_whatsapp_call">WhatsApp call</string>
     <string name="contacts_whatsapp_cd">WhatsApp chat with %1$s</string>

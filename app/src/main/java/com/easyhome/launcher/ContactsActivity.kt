@@ -326,6 +326,13 @@ class ContactsActivity : AppCompatActivity() {
                 binding.header.setOnClickListener { onHeaderTap(contact) }
                 val open = expandedId() == contact.id
                 binding.actions.isVisible = open
+                binding.rowCall.isVisible = !open
+                binding.rowCall.contentDescription = binding.root.context.getString(
+                    R.string.contacts_call_cd,
+                    name,
+                    contact.callNumber,
+                )
+                binding.rowCall.setOnClickListener { onPhoneCall(contact) }
                 binding.whatsappChat.contentDescription = binding.root.context.getString(
                     R.string.contacts_whatsapp_cd,
                     name,
