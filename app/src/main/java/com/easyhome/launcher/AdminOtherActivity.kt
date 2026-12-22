@@ -4,11 +4,14 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import com.easyhome.launcher.apps.HomeBackgroundStore
 import com.easyhome.launcher.apps.HomeWifiStore
+import com.easyhome.launcher.policy.HomeBackground
 import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
 import com.easyhome.launcher.apps.WifiControl
@@ -26,6 +29,16 @@ class AdminOtherActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult(),
     ) {
         bindHomeRole()
+    }
+    private val pickBackground = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        if (HomeBackgroundStore(this).saveFrom(uri)) {
+            bindHomeBackground()
+        } else {
+            showNotice(getString(R.string.home_background_failed))
+        }
     }
     private val locationForHomeWifi = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -64,6 +77,15 @@ class AdminOtherActivity : AppCompatActivity() {
             options.setResetVolumeToMax(checked)
         }
         binding.markHomeWifi.setOnClickListener { onMarkHomeWifi() }
+        binding.chooseHomeBackground.setOnClickListener {
+            pickBackground.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+        }
+        binding.clearHomeBackground.setOnClickListener {
+            HomeBackgroundStore(this).clear()
+            bindHomeBackground()
+        }
     }
 
     override fun onResume() {
@@ -72,6 +94,18 @@ class AdminOtherActivity : AppCompatActivity() {
         bindHomeRole()
         bindNoticeAccess()
         bindHomeWifi()
+        bindHomeBackground()
+    }
+
+    private fun bindHomeBackground() {
+        val picture = HomeBackgroundStore(this).load(HomeBackground.PREVIEW_SIDE)
+        val chosen = picture != null
+        binding.homeBackgroundStatus.setText(
+            if (chosen) R.string.home_background_picture else R.string.home_background_plain,
+        )
+        binding.homeBackgroundPreview.isVisible = chosen
+        binding.homeBackgroundPreview.setImageBitmap(picture)
+        binding.clearHomeBackground.isVisible = chosen
     }
 
     private fun onMarkHomeWifi() {

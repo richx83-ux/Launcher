@@ -83,7 +83,15 @@
     <string name="section_home_page">Home page</string>
     <string name="section_home_page_note">Choose which icons show, and half or full height for each one.</string>
     <string name="section_other_settings">Other settings</string>
-    <string name="section_other_settings_note">Set as home, alerts, volume, switch launcher, and home Wi-Fi.</string>
+    <string name="section_other_settings_note">Set as home, alerts, volume, switch launcher, home background, and home Wi-Fi.</string>
+    <string name="home_background_heading">Home background</string>
+    <string name="home_background_note">Choose a picture from the phone. The clock, date, and icons stay readable on top. Use plain background to go back to the plain screen.</string>
+    <string name="home_background_plain">Plain background</string>
+    <string name="home_background_picture">A picture is the home background</string>
+    <string name="home_background_preview_cd">Current home background</string>
+    <string name="choose_home_background">Choose a picture</string>
+    <string name="clear_home_background">Use plain background</string>
+    <string name="home_background_failed">That picture could not be used.</string>
     <string name="battery_percent">%1$d%%</string>
     <string name="battery_cd">Battery %1$d percent</string>
     <string name="plug_in_to_charge">Plug in to charge</string>

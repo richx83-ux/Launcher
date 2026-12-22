@@ -151,6 +151,61 @@
             android:textSize="@dimen/text_admin_note" />
 
         <TextView
+            android:id="@+id/home_background_heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/home_background_heading"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_admin_body"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/home_background_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/home_background_note"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_admin_note" />
+
+        <TextView
+            android:id="@+id/home_background_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/home_background_plain"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_admin_body" />
+
+        <ImageView
+            android:id="@+id/home_background_preview"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_admin_row"
+            android:contentDescription="@string/home_background_preview_cd"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/choose_home_background"
+            style="@style/Widget.EasyHome.Button.Compact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/choose_home_background" />
+
+        <Button
+            android:id="@+id/clear_home_background"
+            style="@style/Widget.EasyHome.Button.Compact.Outline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/clear_home_background"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/home_wifi_heading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

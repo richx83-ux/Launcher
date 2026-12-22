@@ -53,6 +53,7 @@ import com.easyhome.launcher.apps.AdminSession
 import com.easyhome.launcher.apps.HiddenAppsStore
 import com.easyhome.launcher.apps.HomeCatalog
 import com.easyhome.launcher.apps.HomeIcon
+import com.easyhome.launcher.apps.HomeBackgroundStore
 import com.easyhome.launcher.apps.HomeWifiStore
 import com.easyhome.launcher.apps.LauncherOptionsStore
 import com.easyhome.launcher.apps.PackageActions
@@ -70,6 +71,7 @@ import com.easyhome.launcher.notices.NoticeBoard
 import com.easyhome.launcher.policy.BatteryLevel
 import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.FullVolume
+import com.easyhome.launcher.policy.HomeBackground
 import com.easyhome.launcher.policy.HomeDateLine
 import com.easyhome.launcher.policy.HomeGrid
 import com.easyhome.launcher.policy.IconPressMenu
@@ -83,6 +85,7 @@ import com.easyhome.launcher.policy.WifiEnable
 import com.easyhome.launcher.policy.WifiLink
 import com.easyhome.launcher.policy.HomePins
 import com.easyhome.launcher.policy.PinnedShortcutKeys
+import com.easyhome.launcher.ui.HomeBackgroundDrawable
 import com.easyhome.launcher.ui.HomeRowView
 import com.easyhome.launcher.ui.StatusBarChrome
 import com.easyhome.launcher.ui.launchExternal
@@ -205,6 +208,17 @@ class HomeActivity : AppCompatActivity() {
         scheduleCountdown()
         bindNotices(NoticeBoard.feed)
         applyChrome()
+        applyHomeBackground()
+    }
+
+    private fun applyHomeBackground() {
+        if (!::binding.isInitialized) return
+        val picture = HomeBackgroundStore(this).load(HomeBackground.MAX_SIDE)
+        if (picture == null) {
+            binding.homeScroll.setBackgroundResource(R.color.background)
+        } else {
+            binding.homeScroll.background = HomeBackgroundDrawable(picture)
+        }
     }
 
     override fun onPause() {
