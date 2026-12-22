@@ -14,7 +14,9 @@ class HomeChromeTest {
     @Test
     fun navigationBarStaysVisibleClearAndDark() {
         assertFalse(HomeChrome.hidesNavigationBar())
-        assertTrue(HomeChrome.navigationBarTransparent())
+        assertFalse(HomeChrome.navigationBarTransparent())
+        assertTrue(HomeChrome.navigationBarLightBacking())
         assertTrue(HomeChrome.lightNavigationBar())
+        assertTrue(HomeChrome.NAV_BACKING_ALPHA in 1..254)
     }
 }

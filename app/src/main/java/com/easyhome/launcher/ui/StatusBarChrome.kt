@@ -12,7 +12,9 @@ import com.easyhome.launcher.policy.HomeChrome
 
 /**
  * Everyday home hides the status bar. Admin shows it again.
- * The navigation bar stays visible, clear, and uses black buttons.
+ * The navigation bar stays visible. A light backing and black buttons
+ * keep Back, Home, and Recents readable on a light or dark photo.
+ * Android does not let the app resize those system buttons.
  */
 object StatusBarChrome {
     fun apply(window: Window, adminUnlocked: Boolean) {
@@ -20,7 +22,7 @@ object StatusBarChrome {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-        window.navigationBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.argb(HomeChrome.NAV_BACKING_ALPHA, 255, 255, 255)
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
         }

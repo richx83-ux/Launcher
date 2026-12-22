@@ -6,7 +6,12 @@ object HomeChrome {
 
     fun hidesNavigationBar(): Boolean = false
 
-    fun navigationBarTransparent(): Boolean = true
+    /** Light backing behind the buttons. The photo still shows through. */
+    const val NAV_BACKING_ALPHA = 0xCC
+
+    fun navigationBarTransparent(): Boolean = false
+
+    fun navigationBarLightBacking(): Boolean = true
 
     fun lightNavigationBar(): Boolean = true
 }
