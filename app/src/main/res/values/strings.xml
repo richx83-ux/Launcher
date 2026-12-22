@@ -23,6 +23,11 @@
     <string name="contacts_whatsapp_missing">WhatsApp is not on this phone.</string>
     <string name="contacts_whatsapp_call_fallback">WhatsApp cannot start that call from here. Opening WhatsApp instead.</string>
     <string name="contacts_search">Find a name</string>
+    <string name="contacts_key_space">Space</string>
+    <string name="contacts_key_delete">Delete</string>
+    <string name="contacts_key_done">Done</string>
+    <string name="contacts_key_delete_cd">Delete the last letter</string>
+    <string name="contacts_keyboard_cd">Large letter keyboard</string>
     <string name="contacts_favourites">Favourites</string>
     <string name="contacts_all">Contacts</string>
     <string name="contacts_no_match">No contact matches that name.</string>

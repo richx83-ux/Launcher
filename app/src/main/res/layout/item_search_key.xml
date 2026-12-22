@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Button xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.EasyHome.Button.Outline"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_margin="3dp"
+    android:layout_weight="1"
+    android:minHeight="@dimen/search_key"
+    android:minWidth="0dp"
+    android:padding="4dp"
+    android:textSize="@dimen/text_title"
+    android:textStyle="bold" />

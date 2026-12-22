@@ -18,6 +18,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -36,6 +37,7 @@ import com.easyhome.launcher.policy.CallConfirm
 import com.easyhome.launcher.policy.ContactActions
 import com.easyhome.launcher.policy.ContactBrowse
 import com.easyhome.launcher.policy.ContactEditGesture
+import com.easyhome.launcher.policy.ContactSearchInput
 import com.easyhome.launcher.ui.launchExternal
 import com.easyhome.launcher.ui.showNotice
 import java.util.Locale
@@ -98,6 +100,17 @@ class ContactsActivity : AppCompatActivity() {
         binding.list.adapter = adapter
         binding.list.itemAnimator = null
         binding.search.doAfterTextChanged { applyFilter() }
+        binding.search.showSoftInputOnFocus = false
+        binding.search.setOnClickListener { showSearchKeyboard() }
+        binding.search.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) showSearchKeyboard()
+        }
+        ContactSearchKeyboard(
+            root = binding.searchKeyboard,
+            read = { binding.search.text?.toString().orEmpty() },
+            write = { next -> setSearchText(next) },
+            onDone = { hideSearchKeyboard() },
+        ).bind()
         if (!hasPermission(Manifest.permission.READ_CONTACTS)) askForContacts()
     }
 
@@ -126,6 +139,7 @@ class ContactsActivity : AppCompatActivity() {
         contactsLoaded = false
         adapter.submit(emptyList())
         binding.search.isVisible = false
+        hideSearchKeyboard()
         binding.list.isVisible = false
         binding.message.isVisible = true
         binding.message.setText(R.string.contacts_need_permission)
@@ -138,6 +152,7 @@ class ContactsActivity : AppCompatActivity() {
         binding.message.setText(R.string.loading)
         binding.list.isVisible = false
         binding.search.isVisible = false
+        hideSearchKeyboard()
         val ticket = ++generation
         try {
             executor.execute {
@@ -157,6 +172,7 @@ class ContactsActivity : AppCompatActivity() {
                     loaded = rows
                     contactsLoaded = true
                     binding.search.isVisible = rows.isNotEmpty()
+                    if (rows.isEmpty()) hideSearchKeyboard()
                     applyFilter()
                 }
             }
@@ -176,9 +192,33 @@ class ContactsActivity : AppCompatActivity() {
             openEditor(contact)
             return
         }
+        hideSearchKeyboard()
         clearConfirm()
         expandedId = if (expandedId == contact.id) null else contact.id
         adapter.notifyDataSetChanged()
+    }
+
+    private fun showSearchKeyboard() {
+        if (!binding.search.isVisible) return
+        hideSystemKeyboard()
+        binding.searchKeyboard.isVisible = true
+    }
+
+    private fun hideSearchKeyboard() {
+        binding.searchKeyboard.isVisible = false
+        binding.search.clearFocus()
+        hideSystemKeyboard()
+    }
+
+    private fun hideSystemKeyboard() {
+        val manager = getSystemService(InputMethodManager::class.java) ?: return
+        manager.hideSoftInputFromWindow(binding.root.windowToken, 0)
+    }
+
+    private fun setSearchText(next: String) {
+        val clipped = next.take(ContactSearchInput.MAX_LENGTH)
+        binding.search.setText(clipped)
+        binding.search.setSelection(clipped.length)
     }
 
     private fun applyFilter() {
