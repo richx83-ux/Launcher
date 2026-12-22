@@ -34,7 +34,12 @@ class AdminOtherActivity : AppCompatActivity() {
         ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri == null) return@registerForActivityResult
-        if (HomeBackgroundStore(this).saveFrom(uri)) {
+        val saved = try {
+            HomeBackgroundStore(this).saveFrom(uri)
+        } catch (e: Exception) {
+            false
+        }
+        if (saved) {
             bindHomeBackground()
         } else {
             showNotice(getString(R.string.home_background_failed))

@@ -91,7 +91,7 @@
     <string name="home_background_preview_cd">Current home background</string>
     <string name="choose_home_background">Choose a picture</string>
     <string name="clear_home_background">Use plain background</string>
-    <string name="home_background_failed">That picture could not be used.</string>
+    <string name="home_background_failed">That picture could not be read.</string>
     <string name="battery_percent">%1$d%%</string>
     <string name="battery_cd">Battery %1$d percent</string>
     <string name="plug_in_to_charge">Plug in to charge</string>
