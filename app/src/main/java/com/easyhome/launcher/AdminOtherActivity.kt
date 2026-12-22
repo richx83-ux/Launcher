@@ -18,7 +18,6 @@ import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityAdminOtherBinding
 import com.easyhome.launcher.databinding.ItemHomeWifiBinding
 import com.easyhome.launcher.notices.NoticeAccess
-import com.easyhome.launcher.notices.RecentsAccess
 import com.easyhome.launcher.ui.launchExternal
 import com.easyhome.launcher.ui.requireAdmin
 import com.easyhome.launcher.ui.showNotice
@@ -73,9 +72,6 @@ class AdminOtherActivity : AppCompatActivity() {
         binding.noticeAccess.setOnClickListener {
             launchExternal(NoticeAccess.settings())
         }
-        binding.recentsAccess.setOnClickListener {
-            launchExternal(RecentsAccess.settings())
-        }
         val options = LauncherOptionsStore(this)
         binding.showSwitchLauncher.isChecked = options.showSwitchLauncher()
         binding.showSwitchLauncher.setOnCheckedChangeListener { _, checked ->
@@ -102,7 +98,6 @@ class AdminOtherActivity : AppCompatActivity() {
         if (!requireAdmin()) return
         bindHomeRole()
         bindNoticeAccess()
-        bindRecentsAccess()
         bindHomeWifi()
         bindHomeBackground()
     }
@@ -162,13 +157,6 @@ class AdminOtherActivity : AppCompatActivity() {
         val on = NoticeAccess.allowed(this)
         binding.noticeAccess.text = getString(
             if (on) R.string.notice_access_on else R.string.notice_access,
-        )
-    }
-
-    private fun bindRecentsAccess() {
-        val on = RecentsAccess.allowed(this)
-        binding.recentsAccess.text = getString(
-            if (on) R.string.recents_access_on else R.string.recents_access,
         )
     }
 

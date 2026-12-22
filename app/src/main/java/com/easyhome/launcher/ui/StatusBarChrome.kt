@@ -13,7 +13,7 @@ import com.easyhome.launcher.policy.HomeChrome
 /**
  * Everyday home hides the status bar. Admin shows it again.
  * System navigation buttons stay thin, so the home screen hides them.
- * Easy Home draws large Back, Home, and Recents buttons instead.
+ * Easy Home draws large Back and Home buttons instead.
  */
 object StatusBarChrome {
     fun apply(window: Window, adminUnlocked: Boolean) {

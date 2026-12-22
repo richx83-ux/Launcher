@@ -9,6 +9,6 @@ object HomeChrome {
 
     fun drawsOwnNavigationButtons(): Boolean = true
 
-    /** Left to right, matching the phone: Back, Home, Recents. */
-    val navigationButtons: List<String> = listOf("back", "home", "recents")
+    /** Left to right: Back, then Home. Recents stays off. */
+    val navigationButtons: List<String> = listOf("back", "home")
 }

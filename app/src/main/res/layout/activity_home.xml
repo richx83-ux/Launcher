@@ -231,16 +231,5 @@
             android:padding="12dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_nav_home" />
-
-        <ImageButton
-            android:id="@+id/nav_recents"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?android:attr/selectableItemBackground"
-            android:contentDescription="@string/nav_recents"
-            android:padding="12dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_nav_recents" />
     </LinearLayout>
 </LinearLayout>

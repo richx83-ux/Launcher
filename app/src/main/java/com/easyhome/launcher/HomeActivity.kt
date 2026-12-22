@@ -152,7 +152,7 @@ class HomeActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.homeScroll) { view, insets ->
             val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
             val top = if (AdminSession.unlocked) status.top else 0
-            // The launcher draws its own Back, Home, and Recents under the scroll.
+            // The launcher draws its own Back and Home under the scroll.
             view.setPadding(0, top, 0, 0)
             insets
         }
@@ -172,14 +172,6 @@ class HomeActivity : AppCompatActivity() {
         binding.navHome.setOnClickListener {
             binding.homeScroll.smoothScrollTo(0, 0)
             NavActions.goHome(this)
-        }
-        binding.navRecents.setOnClickListener {
-            if (NavActions.openRecents(this)) return@setOnClickListener
-            if (!com.easyhome.launcher.notices.RecentsAccess.allowed(this)) {
-                launchExternal(com.easyhome.launcher.notices.RecentsAccess.settings())
-                return@setOnClickListener
-            }
-            showNotice(getString(R.string.nav_recents_failed))
         }
         watchVolume()
         watchRinger()

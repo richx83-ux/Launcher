@@ -16,6 +16,6 @@ class HomeChromeTest {
     fun homeDrawsBoldButtonsInPhoneOrder() {
         assertTrue(HomeChrome.hidesNavigationBar())
         assertTrue(HomeChrome.drawsOwnNavigationButtons())
-        assertEquals(listOf("back", "home", "recents"), HomeChrome.navigationButtons)
+        assertEquals(listOf("back", "home"), HomeChrome.navigationButtons)
     }
 }
