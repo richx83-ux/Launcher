@@ -173,7 +173,7 @@
             <TextView
                 android:id="@+id/notice_label"
                 android:layout_width="match_parent"
-                android:layout_height="72dp"
+                android:layout_height="56dp"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:importantForAccessibility="no"
@@ -184,6 +184,19 @@
                 app:autoSizeMinTextSize="18sp"
                 app:autoSizeStepGranularity="1sp"
                 app:autoSizeTextType="uniform" />
+
+            <TextView
+                android:id="@+id/notice_countdown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_body"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </com.easyhome.launcher.ui.NoticeIconView>
 
         <com.easyhome.launcher.ui.HomeIconsView

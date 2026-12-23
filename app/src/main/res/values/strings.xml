@@ -125,6 +125,8 @@
     <string name="notice_missed_call">Missed call</string>
     <string name="notice_new_messages">New messages</string>
     <string name="notice_new_sms">New text message</string>
+    <string name="notice_reminder_countdown">Next sound in %1$s</string>
+    <string name="notice_reminder_countdown_cd">%1$s. Next sound in %2$s</string>
     <string name="notice_whatsapp">New WhatsApp from %1$s</string>
     <string name="notice_whatsapp_many">New WhatsApp messages</string>
     <string name="notice_access">Allow call and WhatsApp alerts</string>

@@ -13,6 +13,11 @@ object NoticeReminderController {
     @Volatile
     private var scheduledKey: String? = null
 
+    @Volatile
+    private var nextAtMs: Long? = null
+
+    fun nextAt(): Long? = nextAtMs
+
     fun sync(context: Context) {
         val app = context.applicationContext
         val spot = NoticeBoard.spotlight
@@ -27,8 +32,7 @@ object NoticeReminderController {
         }
         if (scheduledKey == key) return
         scheduledKey = key
-        val wait = NoticeReminder.intervalMs(LauncherOptionsStore(app).noticeReminderMinutes())
-        NoticeReminderAlarm(app).schedule(System.currentTimeMillis() + wait)
+        scheduleNext(app)
     }
 
     fun onAlarm(context: Context) {
@@ -45,8 +49,13 @@ object NoticeReminderController {
         }
         scheduledKey = key
         NoticeReminderSound.play(app)
-        val wait = NoticeReminder.intervalMs(LauncherOptionsStore(app).noticeReminderMinutes())
-        NoticeReminderAlarm(app).schedule(System.currentTimeMillis() + wait)
+        scheduleNext(app)
+    }
+
+    private fun scheduleNext(context: Context) {
+        val wait = NoticeReminder.intervalMs(LauncherOptionsStore(context).noticeReminderMinutes())
+        nextAtMs = System.currentTimeMillis() + wait
+        NoticeReminderAlarm(context).schedule(nextAtMs!!)
     }
 
     fun restart(context: Context) {
@@ -56,6 +65,7 @@ object NoticeReminderController {
 
     fun stop(context: Context) {
         scheduledKey = null
+        nextAtMs = null
         NoticeReminderAlarm(context.applicationContext).cancel()
     }
 }

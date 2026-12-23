@@ -52,4 +52,12 @@ class NoticeReminderTest {
         )
         assertNull(NoticeReminder.noticeKey(NoticeLines.Kind.CALL, "com.android.dialer", "Ada"))
     }
+
+    @Test
+    fun countdownShowsMinutesAndSeconds() {
+        assertEquals("4:32", NoticeReminder.countdown(272_000L, 0L))
+        assertEquals("0:01", NoticeReminder.countdown(1_000L, 1L))
+        assertNull(NoticeReminder.countdown(null, 0L))
+        assertNull(NoticeReminder.countdown(1_000L, 1_000L))
+    }
 }

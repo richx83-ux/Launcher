@@ -70,6 +70,8 @@ import com.easyhome.launcher.apps.WifiControl
 import com.easyhome.launcher.databinding.ActivityHomeBinding
 import com.easyhome.launcher.databinding.ItemHomeIconBinding
 import com.easyhome.launcher.notices.NoticeBoard
+import com.easyhome.launcher.notices.NoticeReminderController
+import com.easyhome.launcher.policy.NoticeReminder
 import com.easyhome.launcher.policy.BatteryLevel
 import com.easyhome.launcher.policy.ClockAdminGesture
 import com.easyhome.launcher.policy.FullVolume
@@ -218,6 +220,7 @@ class HomeActivity : AppCompatActivity() {
         bindSound()
         scheduleCountdown()
         bindNotices(NoticeBoard.feed)
+        scheduleNoticeCountdown()
         applyChrome()
         applyHomeBackground()
     }
@@ -259,6 +262,7 @@ class HomeActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(tick)
         handler.removeCallbacks(countdownTick)
+        handler.removeCallbacks(noticeCountdownTick)
         cancelHold()
         clearHold()
         endDrag()
@@ -1000,7 +1004,12 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun postWifi() {
-        handler.post { if (!isDestroyed) bindWifi() }
+        handler.post {
+            if (!isDestroyed) {
+                bindWifi()
+                bindNotices(NoticeBoard.feed)
+            }
+        }
     }
 
     private fun bindWifi() {
@@ -1055,14 +1064,35 @@ class HomeActivity : AppCompatActivity() {
             icon.setOnClickListener(null)
             binding.noticeGlyph.setImageDrawable(null)
             binding.noticeLabel.text = ""
+            binding.noticeCountdown.isVisible = false
+            binding.noticeCountdown.text = ""
+            handler.removeCallbacks(noticeCountdownTick)
             return
         }
         val call = spot.kind == NoticeLines.Kind.CALL || spot.kind == NoticeLines.Kind.MISSED
         val label = noticeLabel(spot)
+        val countdown = NoticeReminder.countdown(
+            NoticeReminderController.nextAt(),
+            System.currentTimeMillis(),
+        )
         icon.isVisible = true
         icon.setBackgroundResource(if (call) R.drawable.bg_button_danger else R.drawable.bg_card)
-        icon.contentDescription = label
+        icon.contentDescription = if (countdown == null) {
+            label
+        } else {
+            getString(R.string.notice_reminder_countdown_cd, label, countdown)
+        }
         binding.noticeLabel.text = label
+        binding.noticeCountdown.isVisible = countdown != null
+        binding.noticeCountdown.text = if (countdown == null) {
+            ""
+        } else {
+            getString(R.string.notice_reminder_countdown, countdown)
+        }
+        binding.noticeCountdown.setTextColor(
+            ContextCompat.getColor(this, if (call) R.color.on_danger else R.color.text_primary),
+        )
+        scheduleNoticeCountdown()
         binding.noticeLabel.setTextColor(
             ContextCompat.getColor(this, if (call) R.color.on_danger else R.color.text_primary),
         )
@@ -1079,6 +1109,21 @@ class HomeActivity : AppCompatActivity() {
             },
         )
         icon.setOnClickListener { openNotice() }
+    }
+
+    private val noticeCountdownTick = Runnable {
+        if (isDestroyed) return@Runnable
+        bindNotices(NoticeBoard.feed)
+    }
+
+    private fun scheduleNoticeCountdown() {
+        handler.removeCallbacks(noticeCountdownTick)
+        if (isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            return
+        }
+        if (NoticeBoard.spotlight == null) return
+        val delay = 1000L - (System.currentTimeMillis() % 1000L)
+        handler.postDelayed(noticeCountdownTick, delay.coerceIn(200L, 1000L))
     }
 
     private fun noticeLabel(spot: NoticeBoard.Spotlight): String {

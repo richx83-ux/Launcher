@@ -1,5 +1,7 @@
 package com.easyhome.launcher.policy
 
+import java.util.Locale
+
 /**
  * Repeats the notification sound for an unread notice Easy Home already shows.
  * A missed call, unread WhatsApp, or unread SMS counts. A ringing call does not.
@@ -35,5 +37,17 @@ object NoticeReminder {
     fun noticeKey(kind: NoticeLines.Kind?, packageName: String?, name: String?): String? {
         if (!unreadShown(kind) || packageName.isNullOrBlank()) return null
         return listOf(kind!!.name, packageName, name.orEmpty()).joinToString("|")
+    }
+
+    /**
+     * Minutes and seconds until the next reminder sound, such as 4:32.
+     * Nothing when the reminder is not running or the time has passed.
+     */
+    fun countdown(nextAtMs: Long?, nowMs: Long): String? {
+        if (nextAtMs == null || nowMs >= nextAtMs) return null
+        val seconds = (nextAtMs - nowMs + 999L) / 1000L
+        val minutes = seconds / 60L
+        val secs = seconds % 60L
+        return String.format(Locale.US, "%d:%02d", minutes, secs)
     }
 }
