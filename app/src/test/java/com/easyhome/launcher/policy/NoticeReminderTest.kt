@@ -60,4 +60,14 @@ class NoticeReminderTest {
         assertNull(NoticeReminder.countdown(null, 0L))
         assertNull(NoticeReminder.countdown(1_000L, 1_000L))
     }
+
+    @Test
+    fun reminderFollowsTheRingerMode() {
+        assertTrue(NoticeReminder.playsSound(RingerSwitch.NORMAL))
+        assertTrue(NoticeReminder.vibrates(RingerSwitch.NORMAL))
+        assertFalse(NoticeReminder.playsSound(RingerSwitch.VIBRATE))
+        assertTrue(NoticeReminder.vibrates(RingerSwitch.VIBRATE))
+        assertFalse(NoticeReminder.playsSound(RingerSwitch.SILENT))
+        assertFalse(NoticeReminder.vibrates(RingerSwitch.SILENT))
+    }
 }

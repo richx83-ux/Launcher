@@ -8,16 +8,19 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import com.easyhome.launcher.policy.RingerSwitch
+import com.easyhome.launcher.policy.NoticeReminder
 
-/** Plays the phone notification sound and vibrates once. Silent and Sound off stay quiet. */
+/**
+ * Alerts once for an unread reminder. Normal ringer plays the sound and vibrates.
+ * Vibrate ringer only vibrates. Silent and Sound off stay quiet.
+ */
 object NoticeReminderSound {
     private const val VIBRATE_MS = 400L
 
     fun play(context: Context) {
-        if (RingerControl(context).mode() != RingerSwitch.NORMAL) return
-        playSound(context)
-        vibrate(context)
+        val mode = RingerControl(context).mode()
+        if (NoticeReminder.playsSound(mode)) playSound(context)
+        if (NoticeReminder.vibrates(mode)) vibrate(context)
     }
 
     private fun playSound(context: Context) {

@@ -3,7 +3,7 @@ package com.easyhome.launcher.policy
 import java.util.Locale
 
 /**
- * Repeats the notification sound for an unread notice Easy Home already shows.
+ * Repeats the unread reminder for a notice Easy Home already shows.
  * A missed call, unread WhatsApp, or unread SMS counts. A ringing call does not.
  */
 object NoticeReminder {
@@ -49,5 +49,13 @@ object NoticeReminder {
         val minutes = seconds / 60L
         val secs = seconds % 60L
         return String.format(Locale.US, "%d:%02d", minutes, secs)
+    }
+
+    /** Normal ringer plays the notification sound. Vibrate, silent, and Sound off do not. */
+    fun playsSound(ringerMode: Int): Boolean = ringerMode == RingerSwitch.NORMAL
+
+    /** Normal and vibrate ringer both buzz. Silent and Sound off stay still. */
+    fun vibrates(ringerMode: Int): Boolean {
+        return ringerMode == RingerSwitch.NORMAL || ringerMode == RingerSwitch.VIBRATE
     }
 }
