@@ -2,10 +2,10 @@ package com.easyhome.launcher.policy
 
 /**
  * Which notice the home screen should open.
- * A ringing call comes first. Unread WhatsApp is the other one.
+ * A ringing call comes first, then a missed call, then unread WhatsApp, then unread SMS.
  */
 object NoticeLines {
-    enum class Kind { CALL, MISSED, WHATSAPP }
+    enum class Kind { CALL, MISSED, WHATSAPP, SMS }
 
     data class Pick(
         val kind: Kind,
@@ -15,6 +15,10 @@ object NoticeLines {
     )
     const val WHATSAPP = "com.whatsapp"
     const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
+    const val GOOGLE_MESSAGES = "com.google.android.apps.messaging"
+    const val SAMSUNG_MESSAGES = "com.samsung.android.messaging"
+    const val ANDROID_MMS = "com.android.mms"
+    const val ANDROID_MESSAGING = "com.android.messaging"
 
     private val genericTitles = setOf(
         "incoming call",
@@ -24,6 +28,10 @@ object NoticeLines {
         "call",
         "whatsapp",
         "whatsapp business",
+        "messages",
+        "message",
+        "sms",
+        "mms",
     )
 
     data class Posted(
@@ -67,6 +75,15 @@ object NoticeLines {
         val unread = notices.indexOfFirst { isUnreadWhatsApp(it) }
         if (unread >= 0) {
             return Pick(Kind.WHATSAPP, notices[unread].packageName, null, unread)
+        }
+        val smsNamed = notices.indexOfFirst { smsName(it) != null }
+        if (smsNamed >= 0) {
+            val notice = notices[smsNamed]
+            return Pick(Kind.SMS, notice.packageName, smsName(notice), smsNamed)
+        }
+        val sms = notices.indexOfFirst { isUnreadSms(it) }
+        if (sms >= 0) {
+            return Pick(Kind.SMS, notices[sms].packageName, null, sms)
         }
         return null
     }
@@ -139,8 +156,29 @@ object NoticeLines {
         return name in genericTitles || name == "you" || name == "me"
     }
 
+    private fun isUnreadSms(notice: Posted): Boolean {
+        if (!isSms(notice.packageName) || isRinging(notice) || isMissedCall(notice)) return false
+        if (notice.category == "msg" || notice.category == "message") return true
+        if (notice.groupSummary || notice.count > 0) return true
+        return personNames(notice).isNotEmpty() || !notice.text.isNullOrBlank()
+    }
+
+    private fun smsName(notice: Posted): String? {
+        if (!isUnreadSms(notice)) return null
+        val names = personNames(notice)
+        if (names.size == 1) return names[0]
+        return null
+    }
+
     private fun isWhatsApp(packageName: String): Boolean {
         return packageName == WHATSAPP || packageName == WHATSAPP_BUSINESS
+    }
+
+    private fun isSms(packageName: String): Boolean {
+        return packageName == GOOGLE_MESSAGES ||
+            packageName == SAMSUNG_MESSAGES ||
+            packageName == ANDROID_MMS ||
+            packageName == ANDROID_MESSAGING
     }
 
     private fun blob(notice: Posted): String {

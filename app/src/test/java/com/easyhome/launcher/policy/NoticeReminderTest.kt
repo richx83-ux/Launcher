@@ -16,9 +16,10 @@ class NoticeReminderTest {
     }
 
     @Test
-    fun onlyMissedCallsAndWhatsAppRepeat() {
+    fun missedCallsWhatsAppAndSmsRepeat() {
         assertTrue(NoticeReminder.unreadShown(NoticeLines.Kind.MISSED))
         assertTrue(NoticeReminder.unreadShown(NoticeLines.Kind.WHATSAPP))
+        assertTrue(NoticeReminder.unreadShown(NoticeLines.Kind.SMS))
         assertFalse(NoticeReminder.unreadShown(NoticeLines.Kind.CALL))
         assertFalse(NoticeReminder.unreadShown(null))
     }
@@ -34,6 +35,9 @@ class NoticeReminderTest {
         )
         assertFalse(
             NoticeReminder.shouldRepeat(NoticeLines.Kind.WHATSAPP, setOf("Home"), "Cafe"),
+        )
+        assertTrue(
+            NoticeReminder.shouldRepeat(NoticeLines.Kind.SMS, setOf("Home"), "Home"),
         )
         assertFalse(
             NoticeReminder.shouldRepeat(NoticeLines.Kind.CALL, setOf("Home"), "Home"),

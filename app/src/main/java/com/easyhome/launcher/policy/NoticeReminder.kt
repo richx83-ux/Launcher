@@ -2,7 +2,7 @@ package com.easyhome.launcher.policy
 
 /**
  * Repeats the notification sound for an unread notice Easy Home already shows.
- * Only a missed call or unread WhatsApp counts. A ringing call does not.
+ * A missed call, unread WhatsApp, or unread SMS counts. A ringing call does not.
  */
 object NoticeReminder {
     const val DEFAULT_MINUTES = 5
@@ -15,7 +15,9 @@ object NoticeReminder {
     fun intervalMs(minutes: Int): Long = minutes(minutes) * 60_000L
 
     fun unreadShown(kind: NoticeLines.Kind?): Boolean {
-        return kind == NoticeLines.Kind.MISSED || kind == NoticeLines.Kind.WHATSAPP
+        return kind == NoticeLines.Kind.MISSED ||
+            kind == NoticeLines.Kind.WHATSAPP ||
+            kind == NoticeLines.Kind.SMS
     }
 
     /** Joined to a saved home Wi-Fi. In range but not joined does not count. */

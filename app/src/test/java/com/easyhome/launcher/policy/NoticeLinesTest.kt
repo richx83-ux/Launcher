@@ -173,6 +173,82 @@ class NoticeLinesTest {
     }
 
     @Test
+    fun unreadSmsIsItsOwnNotice() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.GOOGLE_MESSAGES,
+                    category = "msg",
+                    title = "Ada Lovelace",
+                    text = "Hello",
+                    count = 1,
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.SMS, pick?.kind)
+        assertEquals("Ada Lovelace", pick?.name)
+        assertEquals(NoticeLines.GOOGLE_MESSAGES, pick?.packageName)
+    }
+
+    @Test
+    fun samsungSmsAlsoShows() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.SAMSUNG_MESSAGES,
+                    category = "msg",
+                    title = "Grace Hopper",
+                    text = "On my way",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.SMS, pick?.kind)
+        assertEquals("Grace Hopper", pick?.name)
+    }
+
+    @Test
+    fun whatsAppWinsOverSms() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.GOOGLE_MESSAGES,
+                    category = "msg",
+                    title = "Ada Lovelace",
+                    text = "Hello",
+                ),
+                notice(
+                    packageName = NoticeLines.WHATSAPP,
+                    category = "msg",
+                    title = "Doreen Stafford",
+                    text = "Hi",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.WHATSAPP, pick?.kind)
+    }
+
+    @Test
+    fun missedCallWinsOverSms() {
+        val pick = NoticeLines.pick(
+            listOf(
+                notice(
+                    packageName = NoticeLines.SAMSUNG_MESSAGES,
+                    category = "msg",
+                    title = "Ada Lovelace",
+                    text = "Hello",
+                ),
+                notice(
+                    packageName = "com.android.dialer",
+                    category = "missed_call",
+                    title = "Grace Hopper",
+                    text = "Missed call",
+                ),
+            ),
+        )
+        assertEquals(NoticeLines.Kind.MISSED, pick?.kind)
+    }
+
+    @Test
     fun noNoticeLeavesTheMiddleEmpty() {
         assertNull(NoticeLines.pick(emptyList()))
     }

@@ -124,14 +124,15 @@
     <string name="notice_ringing_unknown">Someone is ringing</string>
     <string name="notice_missed_call">Missed call</string>
     <string name="notice_new_messages">New messages</string>
+    <string name="notice_new_sms">New text message</string>
     <string name="notice_whatsapp">New WhatsApp from %1$s</string>
     <string name="notice_whatsapp_many">New WhatsApp messages</string>
     <string name="notice_access">Allow call and WhatsApp alerts</string>
     <string name="notice_access_on">Call and WhatsApp alerts are on</string>
-    <string name="notice_access_note">Turn this on once. Android asks for notification access. The home screen can then show a large icon for a ringing call or a new WhatsApp.</string>
+    <string name="notice_access_note">Turn this on once. Android asks for notification access. The home screen can then show a large icon for a ringing call, a missed call, a new WhatsApp, or a new text message.</string>
     <string name="notice_reminder">Unread reminder: %1$d minutes</string>
     <string name="notice_reminder_one">Unread reminder: 1 minute</string>
-    <string name="notice_reminder_note">While the phone is on a saved home Wi-Fi, an unread missed call or WhatsApp plays the notification sound again until it is read or cleared. The default is 5 minutes.</string>
+    <string name="notice_reminder_note">While the phone is on a saved home Wi-Fi, an unread missed call, WhatsApp, or text message plays the notification sound again until it is read or cleared. The default is 5 minutes.</string>
     <string name="notice_reminder_how_often">How often to remind</string>
     <string name="notice_reminder_1">1 minute</string>
     <string name="notice_reminder_2">2 minutes</string>

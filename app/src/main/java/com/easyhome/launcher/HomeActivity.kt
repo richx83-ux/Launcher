@@ -1090,6 +1090,7 @@ class HomeActivity : AppCompatActivity() {
             }
             NoticeLines.Kind.MISSED -> getString(R.string.notice_missed_call)
             NoticeLines.Kind.WHATSAPP -> getString(R.string.notice_new_messages)
+            NoticeLines.Kind.SMS -> getString(R.string.notice_new_sms)
         }
     }
 
@@ -1098,7 +1099,8 @@ class HomeActivity : AppCompatActivity() {
         val pending = spot.content ?: spot.fullScreen
         if (pending != null && sendPending(pending)) return
         val launch = when (spot.kind) {
-            NoticeLines.Kind.WHATSAPP -> packageManager.getLaunchIntentForPackage(spot.packageName)
+            NoticeLines.Kind.WHATSAPP, NoticeLines.Kind.SMS ->
+                packageManager.getLaunchIntentForPackage(spot.packageName)
             NoticeLines.Kind.CALL, NoticeLines.Kind.MISSED -> Intent(Intent.ACTION_DIAL)
         }
         launchExternal(launch)
