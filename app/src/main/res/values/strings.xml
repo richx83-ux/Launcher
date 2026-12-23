@@ -134,7 +134,7 @@
     <string name="notice_access_note">Turn this on once. Android asks for notification access. The home screen can then show a large icon for a ringing call, a missed call, a new WhatsApp, or a new text message.</string>
     <string name="notice_reminder">Unread reminder: %1$d minutes</string>
     <string name="notice_reminder_one">Unread reminder: 1 minute</string>
-    <string name="notice_reminder_note">While the phone is on a saved home Wi-Fi, an unread missed call, WhatsApp, or text message plays the notification sound again until it is read or cleared. The default is 5 minutes.</string>
+    <string name="notice_reminder_note">While the phone is on a saved home Wi-Fi, an unread missed call, WhatsApp, or text message plays the notification sound and vibrates again until it is read or cleared. The default is 5 minutes.</string>
     <string name="notice_reminder_how_often">How often to remind</string>
     <string name="notice_reminder_1">1 minute</string>
     <string name="notice_reminder_2">2 minutes</string>
