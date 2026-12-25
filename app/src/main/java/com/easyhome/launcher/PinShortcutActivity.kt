@@ -21,6 +21,8 @@ import com.easyhome.launcher.policy.HomePins
 /**
  * Confirmation for ShortcutManager.requestPinShortcut and the older
  * INSTALL_SHORTCUT broadcast. Nothing is added until the person taps Add.
+ * This screen runs in its own task so it can sit above WhatsApp or Easy Home.
+ * Closing it returns to the app that asked for the pin.
  */
 class PinShortcutActivity : AppCompatActivity() {
     private var saved = false
@@ -65,6 +67,12 @@ class PinShortcutActivity : AppCompatActivity() {
         }
         binding.add.setOnClickListener { confirm(incoming) }
         binding.cancel.setOnClickListener { finish() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recreate()
     }
 
     private fun confirm(incoming: ShortcutDraft) {
