@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/notice_reminder_how_often"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_admin_title"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/notice_reminder_1"
+        style="@style/Widget.EasyHome.Button.Compact"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/notice_reminder_1" />
+
+    <Button
+        android:id="@+id/notice_reminder_2"
+        style="@style/Widget.EasyHome.Button.Compact"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/notice_reminder_2" />
+
+    <Button
+        android:id="@+id/notice_reminder_5"
+        style="@style/Widget.EasyHome.Button.Compact"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/notice_reminder_5" />
+
+    <Button
+        android:id="@+id/notice_reminder_10"
+        style="@style/Widget.EasyHome.Button.Compact"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/notice_reminder_10" />
+
+    <Button
+        android:id="@+id/notice_reminder_15"
+        style="@style/Widget.EasyHome.Button.Compact"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/notice_reminder_15" />
+
+    <Button
+        android:id="@+id/notice_reminder_30"
+        style="@style/Widget.EasyHome.Button.Compact"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/notice_reminder_30" />
+
+    <Button
+        android:id="@+id/notice_reminder_close"
+        style="@style/Widget.EasyHome.Button.Compact.Outline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/close" />
+</LinearLayout>

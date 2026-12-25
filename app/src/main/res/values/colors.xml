@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#FFFFFF</color>
+    <color name="text_primary">#121212</color>
+    <color name="text_secondary">#222222</color>
+    <color name="primary">#0B3A82</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="danger">#6B1220</color>
+    <color name="wifi_on">#0E7A32</color>
+    <color name="on_danger">#FFFFFF</color>
+    <color name="banner">#FFF3C4</color>
+    <color name="ripple_on_primary">#66FFFFFF</color>
+    <color name="ripple_on_surface">#33121212</color>
+    <color name="card_stroke">#121212</color>
+</resources>

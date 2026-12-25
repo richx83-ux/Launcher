@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/sound_off_how_long"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_card"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/sound_off_hour"
+        style="@style/Widget.EasyHome.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/sound_off_hour" />
+
+    <Button
+        android:id="@+id/sound_off_3_hours"
+        style="@style/Widget.EasyHome.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/sound_off_3_hours" />
+
+    <Button
+        android:id="@+id/sound_off_8_hours"
+        style="@style/Widget.EasyHome.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/sound_off_8_hours" />
+
+    <Button
+        android:id="@+id/sound_off_until"
+        style="@style/Widget.EasyHome.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/sound_off_until" />
+
+    <Button
+        android:id="@+id/sound_off_close"
+        style="@style/Widget.EasyHome.Button.Outline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/close" />
+</LinearLayout>
